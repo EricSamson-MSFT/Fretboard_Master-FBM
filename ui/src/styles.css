@@ -158,6 +158,9 @@ select, input {
 .button.primary { border-color: transparent; background: var(--accent); color: white; }
 .button.primary:hover { background: var(--accent-hover); }
 .button.secondary { background: transparent; }
+.delete-instrument { display: grid; place-items: center; width: 40px; padding: 0; }
+.delete-instrument:hover, .button.danger { background: #b91c1c; border-color: transparent; color: white; }
+.button.danger:hover { background: #991b1b; }
 .create-button { margin-inline-start: auto; }
 
 .scale-panel, .diagram-panel {
@@ -418,6 +421,9 @@ select, input {
 .about-dialog h3 { margin: 20px 0 4px; font-size: 1rem; }
 .about-dialog h3 + p { margin: 0; font-size: 0.9rem; }
 .about-dialog dl div { flex-wrap: wrap; gap: 4px 12px; }
+.delete-dialog { max-width: 30rem; line-height: 1.5; overflow-wrap: anywhere; overscroll-behavior: contain; }
+.delete-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+.delete-dialog h1 { margin: 0; font-size: 1.25rem; }
 .update-dialog { max-width: 28rem; line-height: 1.5; }
 .update-dialog h2 { margin: 6px 0; }
 .update-dialog .button:disabled { cursor: wait; opacity: 0.65; }

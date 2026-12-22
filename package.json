@@ -1,13 +1,14 @@
 {
   "name": "fretboard-master",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",
     "ui:dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "release:windows": "node scripts/build-release.mjs",
+    "release:signpath": "node scripts/build-release.mjs --signpath",
     "tauri": "tauri",
     "icons": "tauri icon app-icon.svg",
     "test": "vitest run",

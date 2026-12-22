@@ -6,6 +6,16 @@ An offline Windows desktop app for exploring guitar and bass fretboards.
 
 Download the **setup.exe** or **.msi** installer from [GitHub Releases](https://github.com/EricSamson-MSFT/Fretboard_Master-FBM/releases/latest). You only need one. The development tools below are not required to run the app.
 
+To uninstall, open **Windows Settings → Apps → Installed apps**, find **Fretboard Master** and choose **Uninstall**.
+
+## Code signing policy
+
+FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.3.2 installers have Tauri updater signatures, not Windows Authenticode signatures. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- Author, reviewer of external contributions, and signing approver: [Erix (repository owner)](https://github.com/EricSamson-MSFT). Signing requires manual approval of the reviewed source and GitHub-hosted build. The certificate identifies SignPath Foundation, not the app author.
+- **Privacy:** Instruments, diagrams and settings stay on this device. The packaged app automatically checks GitHub for updates at startup. Only after consent does it download an installer. These requests expose normal connection information such as IP address and user agent to GitHub and its download infrastructure; see [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). FBM does not send practice data to SignPath.
+
 ## Using Fretboard Master
 
 Choose a guitar or bass preset, or open **Custom instrument**. Choose **Instrument type** and **Strings** before editing pitches. Standard pitches are filled in from low to high, including octaves:
@@ -20,6 +30,8 @@ Choose a guitar or bass preset, or open **Custom instrument**. Choose **Instrume
 Seven- and eight-string guitars add a low B1 or F#1 and B1. Edit any pitch before saving, or choose **Other** for manual tuning. Select a fretboard position to inspect its pitch, string, fret, and MIDI number.
 
 **Tuning** switches between compatible presets, including Standard and Drop D for four-string bass and six-string guitar. On a custom instrument this keeps the name, fret count and finish. **Saved tuning** restores manually entered pitches when they differ from the presets. Older custom instruments keep their original pitches and offer presets by string count, labeled with the instrument name. When no alternative is available, the toolbar displays the open pitches instead of a disabled menu.
+
+To delete a custom instrument, select it and click the **Delete instrument** trash icon beside **Instrument**. Review the list of saved diagrams that use it. Confirming permanently deletes the instrument and those diagrams together, then selects a built-in preset. **Cancel** keeps everything. Built-in presets cannot be deleted.
 
 The neck is narrower at the nut and widens toward the higher frets. Its height follows the string count, with slightly wider spacing on bass presets. Inlays repeat every 12 frets: single dots at 3, 5, 7, 9, then 15, 17, 19, 21, and so on, with double dots at 12, 24, and 36. They remain visible when note names are hidden.
 
@@ -106,6 +118,8 @@ npm run dev
 | Regenerate icons | `npm run icons` |
 
 ### Publishing an update (Windows x64 maintainers)
+
+For SignPath enrollment, unsigned rehearsals and Authenticode releases, follow the [SignPath instructions](.github/signpath/README.md). **Do not rebuild signed installers locally.** The procedure below produces updater signatures only.
 
 1. Set the same new stable `X.Y.Z` version in `package.json` and its lockfile, the Cargo workspace and its lockfile, and `src-tauri/tauri.conf.json`.
 2. Run `npm run release:windows` on the signing machine. It uses the Tauri key pair `%USERPROFILE%\.tauri\fbm-updater.key` and `fbm-updater.key.pub`. Keep a secure backup outside the checkout. Never publish the private key or replace it for an ordinary release.

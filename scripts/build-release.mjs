@@ -20,21 +20,34 @@ if (!/^\d+\.\d+\.\d+$/.test(version) || version !== process.env.npm_package_vers
 }
 
 const cli = fileURLToPath(import.meta.resolve("@tauri-apps/cli/tauri.js"));
-const overrides = JSON.stringify({ bundle: { createUpdaterArtifacts: true } });
-execFileSync(process.execPath, [cli, "build", "--ci", "--config", overrides], {
-  stdio: "inherit",
-  env: { ...process.env, TAURI_SIGNING_PRIVATE_KEY: key },
-});
+const signPath = process.argv[2] === "--signpath";
+if (signPath) {
+  // The updater signature must cover the final Authenticode-signed bytes, not a local rebuild.
+  execFileSync("pwsh", ["-NoProfile", "-File", join("scripts", "signpath.ps1"), "Verify"], { stdio: "inherit" });
+} else {
+  const overrides = JSON.stringify({ bundle: { createUpdaterArtifacts: true } });
+  execFileSync(process.execPath, [cli, "build", "--ci", "--config", overrides], {
+    stdio: "inherit",
+    env: { ...process.env, TAURI_SIGNING_PRIVATE_KEY: key },
+  });
+}
 
-const output = join("target", "release", `fbm-v${version}`);
-mkdirSync(output, { recursive: true });
+const output = join("target", signPath ? "signpath" : "release", `fbm-v${version}`);
+mkdirSync(output, { recursive: !signPath });
 const platforms = {};
 for (const [type, suffix] of [["nsis", "-setup.exe"], ["msi", "_en-US.msi"]]) {
   const name = `${productName}_${version}_x64${suffix}`;
-  const installer = join("target", "release", "bundle", type, name);
+  const asset = name.replaceAll(" ", ".");
+  const installer = signPath
+    ? join("target", "signpath", "signed-installers", asset)
+    : join("target", "release", "bundle", type, name);
+  if (signPath) {
+    execFileSync(process.execPath, [
+      cli, "signer", "sign", "--private-key-path", key, "--app-version", version, installer,
+    ], { stdio: "inherit" });
+  }
   const signature = readFileSync(`${installer}.sig`, "utf8").trim();
   if (!signature) throw new Error(`Missing signature for ${name}`);
-  const asset = name.replaceAll(" ", ".");
   copyFileSync(installer, join(output, asset));
   platforms[`windows-x86_64-${type}`] = {
     url: new URL(`../../download/v${version}/${asset}`, endpoints[0]).href,

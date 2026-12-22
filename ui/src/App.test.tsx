@@ -246,6 +246,81 @@ it("retunes a custom bass and its diagrams without replacing the saved instrumen
   expect(useAppStore.getState().customInstruments).toEqual([bass]);
 });
 
+it("confirms deletion by instrument ID and removes only its diagrams, including alternate tunings", async () => {
+  const user = userEvent.setup();
+  const bass = createCustomInstrument("Studio bass", ["E1", "A1", "D2", "G2"], 21, "black", "bass");
+  const other = createCustomInstrument("Studio bass", ["E1", "A1", "D2", "G2"], 24, "natural", "bass");
+  const store = useAppStore.getState();
+  store.saveCustomInstrument(other);
+  store.saveCustomInstrument(bass);
+  store.selectInstrument(other);
+  store.saveDiagram("Keep this");
+  store.selectInstrument(bass);
+  store.saveDiagram("Standard exercise");
+  render(<App />);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Tuning" }), "Drop D");
+  await user.click(screen.getByRole("button", { name: "String 1, fret 0, D1" }));
+  await user.type(screen.getByLabelText("Diagram name"), "Drop D exercise");
+  await user.click(screen.getByText("Save diagram"));
+  const remove = screen.getByRole("button", { name: "Delete instrument" });
+  await user.click(remove);
+  const dialog = within(screen.getByRole("dialog", { name: "Delete “Studio bass”?" }));
+  expect(dialog.getAllByRole("listitem").map(item => item.textContent)).toEqual(["Standard exercise", "Drop D exercise"]);
+  await user.click(dialog.getByText("Cancel"));
+  expect(useAppStore.getState().diagrams).toHaveLength(3);
+  expect(useAppStore.getState().customInstruments).toHaveLength(2);
+  await user.click(remove);
+  await user.click(screen.getByText("Delete instrument and diagrams"));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Saved diagrams" })).toHaveValue("");
+  expect(screen.getByText("Delete")).toBeDisabled();
+  await restartApp();
+  expect(useAppStore.getState().customInstruments).toEqual([other]);
+  expect(useAppStore.getState().diagrams.map(item => item.name)).toEqual(["Keep this"]);
+  expect(useAppStore.getState().selectedPosition).toBeNull();
+  expect(screen.getByRole("combobox", { name: "Instrument" })).toHaveValue("bass-4-drop-d");
+  expect(screen.queryByRole("button", { name: "Delete instrument" })).not.toBeInTheDocument();
+  expect(() => store.deleteCustomInstrument("bass-4-drop-d")).toThrow(/custom instrument/);
+});
+
+it("restores the instrument, position and diagrams when deletion cannot be saved", async () => {
+  const user = userEvent.setup();
+  const instrument = createCustomInstrument("Legacy", ["E1", "A1", "D2", "G2"], 21, "black");
+  const store = useAppStore.getState();
+  store.saveCustomInstrument(instrument);
+  store.selectInstrument(instrument);
+  store.saveDiagram("Practice");
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "String 1, fret 0, E1" }));
+  const before = useAppStore.getState();
+  await user.click(screen.getByRole("button", { name: "Delete instrument" }));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+    throw new DOMException("Storage full", "QuotaExceededError");
+  });
+  await user.click(screen.getByText("Delete instrument and diagrams"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not delete the instrument");
+  expect(useAppStore.getState()).toEqual(before);
+  await restartApp();
+  expect(screen.getByRole("heading", { name: "Legacy" })).toBeVisible();
+  expect(screen.getByRole("option", { name: "Practice" })).toBeInTheDocument();
+});
+
+it("deletes a custom instrument without diagrams and falls back to a preset", async () => {
+  const user = userEvent.setup();
+  const guitar = createCustomInstrument("Seven", ["B1", "E2", "A2", "D3", "G3", "B3", "E4"], 24, "black", "guitar");
+  const store = useAppStore.getState();
+  store.saveCustomInstrument(guitar);
+  store.selectInstrument(guitar);
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "Delete instrument" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.queryByRole("list")).not.toBeInTheDocument();
+  await user.click(dialog.getByRole("button", { name: "Delete instrument" }));
+  expect(useAppStore.getState().customInstruments).toHaveLength(0);
+  expect(screen.getByRole("combobox", { name: "Instrument" })).toHaveValue("guitar-standard");
+});
+
 it("offers compatible presets for an older untyped instrument without guessing its tuning", async () => {
   const user = userEvent.setup();
   const original = createCustomInstrument("Legacy", ["E2", "A2", "D3", "G3"], 21, "natural");

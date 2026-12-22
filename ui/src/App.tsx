@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { AboutDialog } from "./components/AboutDialog";
 import { ChordPanel } from "./components/ChordPanel";
+import { DeleteInstrumentDialog } from "./components/DeleteInstrumentDialog";
 import { DiagramPanel } from "./components/DiagramPanel";
 import { Fretboard } from "./components/Fretboard";
 import { InstrumentEditor } from "./components/InstrumentEditor";
@@ -16,7 +17,8 @@ import { instrumentName, languageNames, messages, resolveLanguage, tuningName } 
 import { useAppStore } from "./state/appStore";
 
 export default function App() {
-  const [activeDialog, setActiveDialog] = useState<"editor" | "about" | null>(null);
+  const [activeDialog, setActiveDialog] = useState<"editor" | "about" | "delete" | null>(null);
+  const instrumentSelect = useRef<HTMLSelectElement>(null);
   const {
     selectedInstrument,
     customInstruments,
@@ -159,6 +161,7 @@ export default function App() {
           <label>
             <span>{t.instrument}</span>
             <select
+              ref={instrumentSelect}
               value={selectedInstrument.id}
               onChange={(event) => {
                 const instrument = allInstruments.find((item) => item.id === event.target.value);
@@ -181,6 +184,20 @@ export default function App() {
               )}
             </select>
           </label>
+          {savedInstrument && !selectedInstrument.isPreset && (
+            <button
+              type="button"
+              className="button delete-instrument"
+              aria-label={t.deleteInstrument.label}
+              title={t.deleteInstrument.label}
+              aria-haspopup="dialog"
+              onClick={() => setActiveDialog("delete")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+              </svg>
+            </button>
+          )}
 
           {tunings.length > 1 ? (
             <label htmlFor="tuning">
@@ -328,6 +345,16 @@ export default function App() {
 
       {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={activeDialog !== null} />}
       {activeDialog === "about" && <AboutDialog t={t} onClose={() => setActiveDialog(null)} />}
+      {activeDialog === "delete" && (
+        <DeleteInstrumentDialog
+          t={t}
+          onClose={() => setActiveDialog(null)}
+          onDeleted={() => {
+            setActiveDialog(null);
+            instrumentSelect.current?.focus();
+          }}
+        />
+      )}
       {activeDialog === "editor" && (
         <InstrumentEditor
           t={t}

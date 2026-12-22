@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { FretboardAppearance, FretPosition, InstrumentConfiguration } from "../domain/models";
-import { applyTuning, INSTRUMENT_PRESETS, matchingTuning } from "../domain/instruments";
+import { applyTuning, INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "../domain/instruments";
 import { pitchAtOpenString } from "../domain/pitch";
 import type { ChordPreferences } from "../domain/chords";
 import { scaleFamilies, type DegreeDisplay, type ScalePreferences } from "../domain/scales";
@@ -17,19 +17,28 @@ interface FretboardDiagram extends MusicSettings {
   position: Pick<FretPosition, "stringIndex" | "fret"> | null;
 }
 
-// Zustand updates memory before synchronous localStorage writes. Don't keep a
-// failed save in the list or lose a diagram when a deletion fails.
-function replaceDiagrams(
-  set: (state: { diagrams: FretboardDiagram[] }) => void,
-  previous: FretboardDiagram[],
-  next: FretboardDiagram[],
+// Zustand updates memory before synchronous localStorage writes. Roll back
+// the entire change if the instrument or diagram library can't be persisted.
+function updateLibrary(
+  set: (state: Partial<AppState>) => void,
+  previous: AppState,
+  change: Partial<AppState>,
 ) {
   try {
-    set({ diagrams: next });
+    set(change);
   } catch (error) {
-    set({ diagrams: previous });
+    set(previous);
     throw error;
   }
+}
+
+function instrumentSelection(instrument: InstrumentConfiguration) {
+  return {
+    instrumentId: instrument.id,
+    selectedInstrument: instrument,
+    appearance: instrument.appearance,
+    selectedPosition: null,
+  };
 }
 
 interface AppState extends MusicSettings {
@@ -49,6 +58,7 @@ interface AppState extends MusicSettings {
   selectInstrument: (instrument: InstrumentConfiguration) => void;
   selectTuning: (tuning: InstrumentConfiguration) => void;
   saveCustomInstrument: (instrument: InstrumentConfiguration) => void;
+  deleteCustomInstrument: (id: string) => void;
   setAppearance: (appearance: FretboardAppearance) => void;
   setShowNotes: (showNotes: boolean) => void;
   setTheme: (theme: "system" | "light" | "dark") => void;
@@ -85,13 +95,7 @@ export const useAppStore = create<AppState>()(
       },
       diagrams: [],
       selectedPosition: null,
-      selectInstrument: (instrument) =>
-        set({
-          instrumentId: instrument.id,
-          selectedInstrument: instrument,
-          appearance: instrument.appearance,
-          selectedPosition: null,
-        }),
+      selectInstrument: (instrument) => set(instrumentSelection(instrument)),
       selectTuning: (tuning) => set(state => {
         const selectedInstrument = applyTuning(state.selectedInstrument, tuning);
         return { selectedInstrument, instrumentId: selectedInstrument.id, selectedPosition: null };
@@ -103,6 +107,21 @@ export const useAppStore = create<AppState>()(
             instrument,
           ],
         })),
+      deleteCustomInstrument: (id) => {
+        const state = get();
+        const instrument = state.selectedInstrument;
+        if (instrument.isPreset || instrument.id !== id || !state.customInstruments.some(item => item.id === id)) {
+          throw new Error("Select a saved custom instrument before deleting it.");
+        }
+        const fallback = matchingTuning(instrument)
+          ?? presetTunings(instrument.kind, instrument.strings.length)[0]
+          ?? INSTRUMENT_PRESETS[0];
+        updateLibrary(set, state, {
+          ...instrumentSelection(fallback),
+          customInstruments: state.customInstruments.filter(item => item.id !== id),
+          diagrams: state.diagrams.filter(item => item.instrumentId !== id),
+        });
+      },
       setAppearance: (appearance) => set({ appearance }),
       setShowNotes: (showNotes) => set({ showNotes }),
       setTheme: (theme) => set({ theme }),
@@ -148,9 +167,9 @@ export const useAppStore = create<AppState>()(
         if (!name.trim() || diagrams.some(item => item.name === name)) throw new Error("Invalid diagram name");
         const position = selectedPosition && { stringIndex: selectedPosition.stringIndex, fret: selectedPosition.fret };
         const tuningPresetId = selectedInstrument.isPreset ? undefined : matchingTuning(selectedInstrument)?.id;
-        replaceDiagrams(set, diagrams, [...diagrams, {
+        updateLibrary(set, get(), { diagrams: [...diagrams, {
           name, instrumentId, tuningPresetId, appearance, showNotes, scale, chord, position,
-        }]);
+        }] });
       },
       loadDiagram: (name) => {
         const { diagrams, customInstruments, playerLevel } = get();
@@ -171,8 +190,8 @@ export const useAppStore = create<AppState>()(
         set({ selectedInstrument, instrumentId, appearance, showNotes, scale, chord, selectedPosition });
       },
       deleteDiagram: (name) => {
-        const { diagrams } = get();
-        replaceDiagrams(set, diagrams, diagrams.filter(item => item.name !== name));
+        const state = get();
+        updateLibrary(set, state, { diagrams: state.diagrams.filter(item => item.name !== name) });
       },
       setSelectedPosition: (selectedPosition) => set({ selectedPosition }),
     }),

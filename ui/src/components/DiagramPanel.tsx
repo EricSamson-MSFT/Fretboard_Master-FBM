@@ -14,6 +14,12 @@ export function DiagramPanel({ t }: { t: Messages }) {
   const needsLevel = diagram && requiredUpgrade(playerLevel, diagram);
   const saveError = status === "duplicate" || status === "required" || status === "failed";
 
+  if (selected && !diagram) {
+    setSelected("");
+    setConfirmDelete(false);
+    setStatus(null);
+  }
+
   function perform(action: "saved" | "loaded" | "removed") {
     setConfirmDelete(false);
     try {
