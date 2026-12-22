@@ -1,4 +1,4 @@
-import type { FretPosition, InstrumentConfiguration } from "./models";
+import type { FingeredPosition, InstrumentConfiguration } from "./models";
 import { pitchAtOpenString } from "./pitch";
 import type { ScaleInstance } from "./scales";
 import type { PlayerLevel } from "./playerLevels";
@@ -10,9 +10,8 @@ export interface FingeringChoice {
   showFingers: boolean;
 }
 
-export interface FingeringStep extends FretPosition {
+export interface FingeringStep extends FingeredPosition {
   degree: number;
-  finger: 0 | 1 | 2 | 3 | 4;
   hand: number;
 }
 

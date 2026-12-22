@@ -43,3 +43,7 @@ export interface FretPosition {
   fret: number;
   pitch: Pitch;
 }
+
+export interface FingeredPosition extends FretPosition {
+  finger: 0 | 1 | 2 | 3 | 4;
+}

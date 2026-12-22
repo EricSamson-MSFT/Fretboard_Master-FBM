@@ -10,6 +10,7 @@ import { InstrumentEditor } from "./components/InstrumentEditor";
 import { ScalePanel } from "./components/ScalePanel";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { buildChord, chordFromScale, voiceChord } from "./domain/chords";
+import { chordShapes } from "./domain/chordShapes";
 import { buildFingerings, fingeringSystems } from "./domain/fingerings";
 import { INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "./domain/instruments";
 import { playerLevels } from "./domain/playerLevels";
@@ -64,13 +65,22 @@ export default function App() {
   const tuningId = matchingTuning(selectedInstrument)?.id ?? selectedInstrument.id;
   const { enabled, parent, familyId, modeIndex } = preferences;
   const scale = useMemo(() => buildScale(parent, familyId, modeIndex), [parent, familyId, modeIndex]);
-  const chord = !chordSettings.enabled ? null : chordSettings.source === "scale"
-    ? chordFromScale(scale, chordSettings.scaleDegree, chordSettings.size)
-    : buildChord(chordSettings.root, chordSettings.quality);
-  const voicing = chord && voiceChord(
-    chord, chordSettings.inversion, chordSettings.hiddenDegrees,
-    Math.min(...selectedInstrument.strings.map(string => string.openMidi)),
-  );
+  const harmony = useMemo(() => {
+    if (!chordSettings.enabled) return null;
+    const chord = chordSettings.source === "scale"
+      ? chordFromScale(scale, chordSettings.scaleDegree, chordSettings.size)
+      : buildChord(chordSettings.root, chordSettings.quality);
+    const voicing = voiceChord(
+      chord, chordSettings.inversion, chordSettings.hiddenDegrees,
+      Math.min(...selectedInstrument.strings.map(string => string.openMidi)),
+      chordSettings.voicing, chordSettings.octaves,
+    );
+    const shapes = chordShapes(selectedInstrument, voicing);
+    const shape = chordSettings.shape && (shapes[chordSettings.shape.index] ?? shapes[0]);
+    return { chord, shapes, shape, voicing: shape?.voicing ?? voicing };
+  }, [chordSettings, scale, selectedInstrument]);
+  const chord = harmony?.chord;
+  const voicing = harmony?.voicing;
   const degrees = chord ? chord.degrees : enabled ? scale.degrees : undefined;
   const overlay = chord ? chordSettings : preferences;
   const selected = selectedPosition && describePitch(selectedPosition.pitch, degrees);
@@ -84,6 +94,8 @@ export default function App() {
   const steps = pattern?.steps.filter(step => !preferences.hiddenDegrees.includes(step.degree)) ?? [];
   const stepIndex = steps.findIndex(step =>
     step.stringIndex === selectedPosition?.stringIndex && step.fret === selectedPosition.fret);
+  const selectedFinger = harmony?.shape?.positions.find(p =>
+    p.stringIndex === selectedPosition?.stringIndex && p.fret === selectedPosition.fret)?.finger ?? steps[stepIndex]?.finger;
   const practiceNotes = beginner && !fingering ? degrees : undefined;
   const selectedIndex = practiceNotes && selected?.degree ? practiceNotes.indexOf(selected.degree) : -1;
   const nextTone = practiceNotes?.[(selectedIndex + 1) % practiceNotes.length];
@@ -263,17 +275,19 @@ export default function App() {
           </button>
         </section>
 
-        {chord && voicing ? (
+        {harmony ? (
           <ChordPanel
             t={t}
             level={playerLevel}
             scale={scale}
-            chord={chord}
-            voicing={voicing}
+            chord={harmony.chord}
+            voicing={harmony.voicing}
+            shapes={harmony.shapes}
+            shape={harmony.shape}
             instrument={selectedInstrument}
             preferences={chordSettings}
             degreeDisplay={degreeDisplay}
-            selectedMidi={selectedPosition?.pitch.midi}
+            selectedPosition={selectedPosition}
             onChange={setChord}
             onSelect={setSelectedPosition}
           />
@@ -294,8 +308,8 @@ export default function App() {
             hiddenDegrees={overlay.hiddenDegrees}
             degreeDisplay={degreeDisplay}
             showNotes={degrees ? !overlay.markersOnly : showNotes}
-            fingering={pattern}
-            showFingers={fingering?.showFingers}
+            patternSteps={harmony?.shape?.positions ?? pattern?.steps}
+            showFingers={chord ? chordSettings.shape?.showFingers : fingering?.showFingers}
             selectedPosition={selectedPosition}
             onPositionSelect={setSelectedPosition}
           />
@@ -316,7 +330,7 @@ export default function App() {
                   <div><dt>{t.pitch}</dt><dd>{formatPitch(selected.pitch)}</dd></div>
                   <div><dt>{t.string}</dt><dd>{selectedPosition.stringIndex + 1}</dd></div>
                   <div><dt>{t.fret}</dt><dd>{selectedPosition.fret}</dd></div>
-                  {stepIndex >= 0 && <div><dt>{t.fingering.finger}</dt><dd>{steps[stepIndex].finger}</dd></div>}
+                  {selectedFinger !== undefined && <div><dt>{t.fingering.finger}</dt><dd>{selectedFinger}</dd></div>}
                   {!beginner && <div><dt>MIDI</dt><dd>{selectedPosition.pitch.midi}</dd></div>}
                 </dl>
               </>

@@ -1,5 +1,8 @@
 import { Note } from "tonal";
-import { buildChord, chordFromScale, sevenths, triads, type ChordDefinition, type ChordPreferences, type ChordQuality } from "./chords";
+import {
+  buildChord, chordFromScale, sevenths, triads,
+  type ChordDefinition, type ChordPreferences, type ChordQuality, type VoicingType,
+} from "./chords";
 import { buildScale, scaleFamilies, tonalities, type FamilyId, type ScalePreferences } from "./scales";
 
 export const playerLevels = ["beginner", "intermediate", "advanced"] as const;
@@ -32,6 +35,31 @@ export const levelOptions = {
   advanced: { families: scaleFamilies, triads, sevenths },
 };
 
+export function voicingsFor(level: PlayerLevel, size: number): VoicingType[] {
+  const choices: VoicingType[] = ["close"];
+  if (level !== "beginner") choices.push("drop2");
+  if (level === "advanced" && size === 4) choices.push("drop3", "drop24");
+  return choices;
+}
+
+function spacingAllowed(level: PlayerLevel, chord: ChordPreferences) {
+  const size = chord.source === "scale" ? chord.size : triads.some(id => id === chord.quality) ? 3 : 4;
+  return voicingsFor(level, size).includes(chord.voicing ?? "close");
+}
+
+function shiftsAllowed(level: PlayerLevel, chord: ChordPreferences) {
+  return level === "advanced" || !Object.values(chord.octaves ?? {}).some(Boolean);
+}
+
+export function fitVoicing(level: PlayerLevel, chord: ChordPreferences): ChordPreferences {
+  const allowed = spacingAllowed(level, chord);
+  if (allowed && shiftsAllowed(level, chord)) return chord;
+  return {
+    ...chord, voicing: allowed ? chord.voicing : "close", octaves: undefined,
+    shape: chord.shape && { ...chord.shape, index: 0 },
+  };
+}
+
 export function modeAllowed(level: PlayerLevel, family: FamilyId, index: number) {
   // Natural minor is the sixth relative mode of major, not a new parent key.
   return level !== "beginner" || index === 0 || (family === "major" && index === 5);
@@ -60,7 +88,7 @@ function chordAllowed(level: PlayerLevel, { scale, chord }: MusicSettings) {
 export function requiredUpgrade(level: PlayerLevel, settings: MusicSettings): PlayerLevel | null {
   const { scale, chord } = settings;
   const minimum = playerLevels.find(candidate => chord.enabled
-    ? chordAllowed(candidate, settings)
+    ? chordAllowed(candidate, settings) && spacingAllowed(candidate, chord) && shiftsAllowed(candidate, chord)
     : !scale.enabled || scaleAllowed(candidate, scale));
   if (!minimum) throw new RangeError("Unsupported diagram settings");
   return playerLevels.indexOf(level) < playerLevels.indexOf(minimum) ? minimum : null;
@@ -92,6 +120,7 @@ function chordForLevel(level: PlayerLevel, settings: MusicSettings): ChordPrefer
   return {
     ...chord, source: "direct", root, quality: triadForLevel(level, original), inversion: 0,
     descending: false, hiddenDegrees: [], markersOnly: false,
+    voicing: "close", octaves: undefined, shape: chord.shape && { ...chord.shape, index: 0 },
   };
 }
 
@@ -105,6 +134,6 @@ export function musicForLevel(level: PlayerLevel, settings: MusicSettings): Musi
     scale: scaleAllowed(level, scale) ? scale : {
       ...scale, familyId, modeIndex, markersOnly: false, hiddenDegrees: [], fingering: undefined,
     },
-    chord: chordForLevel(level, settings),
+    chord: fitVoicing(level, chordForLevel(level, settings)),
   };
 }

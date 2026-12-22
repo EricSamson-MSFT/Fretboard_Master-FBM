@@ -10,7 +10,7 @@ To uninstall, open **Windows Settings → Apps → Installed apps**, find **Fret
 
 ## Code signing policy
 
-FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.4.0 installers have Tauri updater signatures, not Windows Authenticode signatures. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
+FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.5.0 installers have Tauri updater signatures, not Windows Authenticode signatures. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
 
 - Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 - Author, reviewer of external contributions, and signing approver: [Erix (repository owner)](https://github.com/EricSamson-MSFT). Signing requires manual approval of the reviewed source and GitHub-hosted build. The certificate identifies SignPath Foundation, not the app author.
@@ -47,9 +47,9 @@ Choose **Settings → Player level** at any time. New players start in **Beginne
 
 | Level | Scales | Chords and practice |
 | --- | --- | --- |
-| Beginner | Major, its relative natural minor, and major and minor pentatonic | Major and minor triads in root position, ascending arpeggios, and a **Try this** prompt that follows the notes you select |
-| Intermediate | All major modes and pentatonic rotations, plus major and minor blues | All four triads, major, dominant, minor and half-diminished sevenths, scale-derived chords, inversions, filters and both arpeggio directions |
-| Advanced | All 11 families, including harmonic minor, jazz melodic minor, whole tone, diminished and chromatic | All 12 chord types and the complete set of controls |
+| Beginner | Major, its relative natural minor, and major and minor pentatonic | Major and minor triad shapes in root position, ascending arpeggios and a **Try this** prompt |
+| Intermediate | All major modes and pentatonic rotations, plus major and minor blues | All four triads, major, dominant, minor and half-diminished sevenths, scale-derived chords, inversions, Drop 2, filters and both arpeggio directions |
+| Advanced | All 11 families, including harmonic minor, jazz melodic minor, whole tone, diminished and chromatic | All 12 chord types, Drop 3, Drop 2 & 4 and individual octave shifts |
 
 Start in Beginner by selecting a gold root on the neck. The prompt suggests the next note of the active scale or chord. To try A natural minor, select C as the parent tonality, Major as the family, and A Natural minor as the mode.
 
@@ -92,11 +92,30 @@ Choose **View → Chords & arpeggios**. Beginner offers direct chord selection. 
 
 **Inversion** changes the bass without changing the root. For example, Cmaj7/E has E in the bass. Gold marks the root, and teal marks the inversion's bass pitch class. Uncheck chord tones to study a subset. If you hide the bass, the first remaining tone becomes the bass. At least one tone must remain.
 
-**Arpeggio** shows the voicing ascending or descending through one octave. Select a pitch to locate all occurrences of that exact pitch on the neck. The inspector selects a lowest-fret match. Unavailable pitches are disabled. This is a visual exercise, not audio playback or a suggested fingering.
+On **Full neck**, the **Arpeggio** runs through the voices and closes on the next bass octave above the highest voice. Select a pitch to locate all occurrences of that exact pitch on the neck. The inspector selects a lowest-fret match. Unavailable pitches are disabled. This is a visual exercise, not audio playback.
+
+### Voicings and chord shapes
+
+In **Chords & arpeggios**, look above the neck for **Chord shape**. Choose a numbered grip instead of **Full neck** to see exactly which strings to play. The numbers in the menu are frets in string order, lowest string first: **×** means mute and **0** means open. **Finger numbers** switches the fretboard labels to suggested fingers. Select an arpeggio note to inspect the exact string used in the grip. In shape view the sequence plays just the held notes, without an extra closing note.
+
+At **Intermediate** or **Advanced**, choose **Voicing**. The **Inversion** selector always chooses the final sounding bass, not the starting close chord. For example, select Standard Guitar, C, Major seventh and Root position:
+
+| Voicing | Low to high | Available from |
+| --- | --- | --- |
+| Close | C E G B | Intermediate |
+| Drop 2 | C G B E | Intermediate |
+| Drop 3 | C B E G | Advanced |
+| Drop 2 & 4 | C G E B | Advanced |
+
+Try **Drop 2** and choose **× 3 5 4 5 ×**. On a standard four-string bass try **8 10 9 9**. Drop 2 also works with triads. Drop 3 and Drop 2 & 4 require seventh chords. Filtering removes tones from the chosen arrangement without closing the gaps.
+
+At **Advanced**, expand **Octave shifts** to move individual tones down or up one octave. Choices that would change the selected bass are disabled. **Reset shifts** restores the preset spacing. Changing inversion, voicing, chord structure or tone filters clears manual shifts.
+
+FBM looks for the same spacing in playable registers, using one string per tone and up to four consecutive frets for the fretted notes. Open strings do not count toward the stretch. Grips are suggestions; check that they feel comfortable. If no grip fits, the full-neck view remains available. Try another inversion, voicing or tuning.
 
 ### Saved diagrams
 
-Enter a unique **Diagram name** and select **Save diagram**. Choose a saved diagram and **Load** to restore the instrument, neck finish, view, filters, fingering system, pattern, finger labels, inversion, arpeggio direction and selected position. Language, theme, handedness and degree notation remain your current settings. Diagrams stay on this device. **Delete** requires confirmation.
+Enter a unique **Diagram name** and select **Save diagram**. Choose a saved diagram and **Load** to restore the instrument, neck finish, view, filters, fingering system, pattern, finger labels, inversion, voicing, octave shifts, chord shape, arpeggio direction and selected position. Language, theme, handedness and degree notation remain your current settings. Diagrams stay on this device. **Delete** requires confirmation.
 
 ## App updates
 

@@ -25,6 +25,14 @@ export function resolveLanguage(value: unknown): Language {
 
 const en = {
   workspace: "Instrument workspace",
+  voicing: {
+    title: "Voicing", close: "Close", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 & 4",
+    shape: "Chord shape", guide: "Choose a shape to see the grip. Frets from low to high: × mute, 0 open.",
+    needTones: "Select at least two tones for a shape.",
+    noShape: "No shape fits within four frets. Try another inversion or voicing.",
+    octaves: "Octave shifts", modified: "Modified", reset: "Reset shifts",
+    preserve: "Move each tone by one octave. The selected bass must stay lowest.",
+  },
   fingering: {
     title: "Fingering", full: "Full neck", guided: "Guided position", position: "One octave",
     caged: "CAGED", three: "3 notes per string", bass: "Bass · 1-2-4", pattern: "Pattern",
@@ -145,6 +153,14 @@ export const messages: Record<Language, Messages> = {
   en,
   fr: {
     workspace: "Espace de travail",
+    voicing: {
+      title: "Disposition", close: "Serrée", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 et 4",
+      shape: "Position d’accord", guide: "Choisissez une position. Cases du grave à l’aigu : × corde muette, 0 à vide.",
+      needTones: "Choisissez au moins deux notes pour obtenir une position.",
+      noShape: "Aucune position sur quatre cases. Essayez un autre renversement ou une autre disposition.",
+      octaves: "Décalages d’octave", modified: "Modifiés", reset: "Réinitialiser",
+      preserve: "Décalez chaque note d’une octave. La basse choisie doit rester la note la plus grave.",
+    },
     fingering: {
       title: "Doigté", full: "Manche entier", guided: "Position guidée", position: "Une octave",
       caged: "CAGED", three: "3 notes par corde", bass: "Basse · 1-2-4", pattern: "Position",
@@ -265,6 +281,14 @@ export const messages: Record<Language, Messages> = {
   },
   es: {
     workspace: "Espacio de trabajo",
+    voicing: {
+      title: "Disposición", close: "Cerrada", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 y 4",
+      shape: "Posición del acorde", guide: "Elige una posición. Trastes de grave a agudo: × silenciar, 0 al aire.",
+      needTones: "Selecciona al menos dos notas para ver una posición.",
+      noShape: "Ninguna posición cabe en cuatro trastes. Prueba otra inversión o disposición.",
+      octaves: "Cambios de octava", modified: "Modificados", reset: "Restablecer",
+      preserve: "Desplaza cada nota una octava. El bajo elegido debe seguir siendo la nota más grave.",
+    },
     fingering: {
       title: "Digitación", full: "Todo el mástil", guided: "Posición guiada", position: "Una octava",
       caged: "CAGED", three: "3 notas por cuerda", bass: "Bajo · 1-2-4", pattern: "Patrón",
@@ -385,6 +409,14 @@ export const messages: Record<Language, Messages> = {
   },
   de: {
     workspace: "Instrumentenansicht",
+    voicing: {
+      title: "Voicing", close: "Enge Lage", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 und 4",
+      shape: "Akkordgriff", guide: "Wähle einen Griff. Bünde von tief nach hoch: × dämpfen, 0 leere Saite.",
+      needTones: "Wähle mindestens zwei Töne für einen Griff.",
+      noShape: "Kein Griff innerhalb von vier Bünden. Versuche eine andere Umkehrung oder Lage.",
+      octaves: "Oktavverschiebungen", modified: "Geändert", reset: "Zurücksetzen",
+      preserve: "Verschiebe jeden Ton um eine Oktave. Der gewählte Basston muss der tiefste bleiben.",
+    },
     fingering: {
       title: "Fingersatz", full: "Ganzes Griffbrett", guided: "Geführte Lage", position: "Eine Oktave",
       caged: "CAGED", three: "3 Noten pro Saite", bass: "Bass · 1-2-4", pattern: "Muster",
@@ -505,6 +537,14 @@ export const messages: Record<Language, Messages> = {
   },
   it: {
     workspace: "Area di lavoro",
+    voicing: {
+      title: "Disposizione", close: "Stretta", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 e 4",
+      shape: "Posizione dell’accordo", guide: "Scegli una posizione. Tasti dal grave all’acuto: × muta, 0 a vuoto.",
+      needTones: "Scegli almeno due note per una posizione.",
+      noShape: "Nessuna posizione entro quattro tasti. Prova un altro rivolto o un’altra disposizione.",
+      octaves: "Spostamenti di ottava", modified: "Modificati", reset: "Ripristina",
+      preserve: "Sposta ogni nota di un’ottava. Il basso scelto deve rimanere la nota più grave.",
+    },
     fingering: {
       title: "Diteggiatura", full: "Tutto il manico", guided: "Posizione guidata", position: "Un’ottava",
       caged: "CAGED", three: "3 note per corda", bass: "Basso · 1-2-4", pattern: "Schema",

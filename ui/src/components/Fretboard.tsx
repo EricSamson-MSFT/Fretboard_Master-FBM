@@ -1,6 +1,5 @@
 import { useId } from "react";
-import type { Fingering } from "../domain/fingerings";
-import type { FretPosition, InstrumentConfiguration } from "../domain/models";
+import type { FingeredPosition, FretPosition, InstrumentConfiguration } from "../domain/models";
 import { formatPitch, pitchAtOpenString } from "../domain/pitch";
 import { degreeLabel, describePitch, type DegreeDisplay, type ScaleDegree } from "../domain/scales";
 import { instrumentName, type Messages } from "../i18n";
@@ -14,7 +13,7 @@ interface FretboardProps {
   bassDegree?: number;
   hiddenDegrees?: number[];
   degreeDisplay?: DegreeDisplay;
-  fingering?: Fingering;
+  patternSteps?: readonly FingeredPosition[];
   showFingers?: boolean;
   showNotes: boolean;
   selectedPosition: FretPosition | null;
@@ -37,7 +36,7 @@ export function Fretboard({
   bassDegree,
   hiddenDegrees = [],
   degreeDisplay = "intervals",
-  fingering,
+  patternSteps,
   showFingers,
   showNotes,
   selectedPosition,
@@ -76,8 +75,8 @@ export function Fretboard({
       const fret = leftHanded ? instrument.fretCount - column : column + firstFret;
       const position = { stringIndex, fret, pitch: pitchAtOpenString(string.openMidi, fret) };
       const { degree, pitch } = describePitch(position.pitch, degrees);
-      const step = fingering?.steps.find(item => item.stringIndex === stringIndex && item.fret === fret);
-      const visible = !degrees || (degree !== undefined && !hiddenDegrees.includes(degree.number) && (!fingering || !!step));
+      const step = patternSteps?.find(item => item.stringIndex === stringIndex && item.fret === fret);
+      const visible = !degrees || (degree !== undefined && !hiddenDegrees.includes(degree.number) && (!patternSteps || !!step));
       const text = step && showFingers ? String(step.finger) : degree ? degreeLabel(degree, degreeDisplay) : pitch.pitchClass.name;
       const x = fret === 0 ? 56 : fretCenter(fret);
       return {
@@ -146,6 +145,9 @@ export function Fretboard({
           return (
             <g key={string.id}>
               <line x1={displayX(left)} y1={y} x2={displayX(right)} y2={stringY(stringIndex, right)} stroke={palette.string} strokeWidth={thickness} />
+              {bassDegree !== undefined && patternSteps && !patternSteps.some(p => p.stringIndex === stringIndex) && (
+                <text x={displayX(56)} y={y + 5} textAnchor="middle" className="open-note" aria-hidden="true">×</text>
+              )}
               {showNotes && (
                 <text x={displayX(degrees ? 20 : 34)} y={y + 5} textAnchor="middle" className="open-note">
                   {string.openPitchName}
@@ -162,7 +164,7 @@ export function Fretboard({
           const label = t.position(position.stringIndex + 1, position.fret, formatPitch(pitch));
           const marker = !degrees ? "" : !visible ? "muted" : degree?.number === 1 ? "root"
             : degree?.number === bassDegree ? "bass" : "member";
-          const samePitch = bassDegree !== undefined && visible && selectedPosition?.pitch.midi === pitch.midi;
+          const samePitch = bassDegree !== undefined && !patternSteps && visible && selectedPosition?.pitch.midi === pitch.midi;
           const toneLabel = bassDegree === undefined ? t.theory.degree : t.chords.tone;
           const outside = bassDegree === undefined ? t.theory.outside : t.chords.outside;
           const finger = step && visible ? `, ${t.fingering.finger} ${step.finger}` : "";

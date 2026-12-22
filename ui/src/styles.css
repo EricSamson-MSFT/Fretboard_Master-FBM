@@ -267,6 +267,23 @@ select, input {
 
 .chord-controls { grid-template-columns: minmax(0, 1.25fr) minmax(110px, 0.7fr) minmax(0, 1.5fr) minmax(0, 1fr); }
 .chord-hint { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; }
+.voicing-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+.voicing-controls label { display: grid; gap: 6px; color: var(--muted); font-weight: 650; font-size: 12px; min-width: 0; }
+.voicing-controls select { font-size: 0.875rem; min-width: 5rem; }
+#chord-shape { min-width: min(13rem, 100%); font-variant-numeric: tabular-nums; }
+.voicing-controls p { flex: 1 1 210px; align-self: center; margin: 0; color: var(--muted); line-height: 1.5; }
+.voicing-controls p span { display: block; }
+.voicing-controls :disabled { cursor: default; color: var(--muted); }
+.octave-controls { margin-top: 10px; font-size: 0.875rem; }
+.octave-controls summary { width: fit-content; cursor: pointer; color: var(--accent); font-weight: 650; padding-block: 4px; }
+.octave-controls .voicing-controls { margin-top: 6px; }
 .arpeggio, .arpeggio ol, .arpeggio label, .arpeggio li {
   display: flex;
   flex-wrap: wrap;

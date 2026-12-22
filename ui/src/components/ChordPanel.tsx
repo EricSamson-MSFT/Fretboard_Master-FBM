@@ -1,10 +1,11 @@
 import {
-  arpeggio, chordFromScale, positionsForMidi, toggleChordTone,
+  arpeggio, chordFromScale, positionsForMidi, preservesBass, toggleChordTone,
   type ChordDefinition, type ChordPreferences, type ChordVoicing,
 } from "../domain/chords";
+import type { ChordShape } from "../domain/chordShapes";
 import type { FretPosition, InstrumentConfiguration } from "../domain/models";
 import { formatPitch } from "../domain/pitch";
-import { levelOptions, type PlayerLevel } from "../domain/playerLevels";
+import { levelOptions, voicingsFor, type PlayerLevel } from "../domain/playerLevels";
 import { tonalities, type DegreeDisplay, type ScaleInstance } from "../domain/scales";
 import type { Messages } from "../i18n";
 import { DegreeStrip } from "./DegreeStrip";
@@ -18,19 +19,26 @@ interface ChordPanelProps {
   instrument: InstrumentConfiguration;
   preferences: ChordPreferences;
   degreeDisplay: DegreeDisplay;
-  selectedMidi?: number;
+  shapes: ChordShape[];
+  shape?: ChordShape;
+  selectedPosition: FretPosition | null;
   onChange: (change: Partial<ChordPreferences>) => void;
   onSelect: (position: FretPosition) => void;
 }
 
 export function ChordPanel({
-  t, level, scale, chord, voicing, instrument, preferences, degreeDisplay, selectedMidi, onChange, onSelect,
+  t, level, scale, chord, voicing, instrument, preferences, degreeDisplay, shapes, shape, selectedPosition, onChange, onSelect,
 }: ChordPanelProps) {
   const text = t.chords;
   const beginner = level === "beginner";
   const { triads, sevenths } = levelOptions[level];
   const qualities = [...triads, ...sevenths];
   const { source, scaleDegree, size, inversion, hiddenDegrees, descending } = preferences;
+  const choices = voicingsFor(level, chord.degrees.length);
+  const shifts = [-1, 0, 1] as const;
+  const shifted = Object.values(preferences.octaves ?? {}).some(Boolean);
+  const shapeIndex = shape ? shapes.indexOf(shape) : -1;
+  const sequence = shape ? (descending ? [...voicing.pitches].reverse() : voicing.pitches) : arpeggio(voicing, descending);
   const canHarmonize = scale.degrees.length === 7;
   const scaleName = `${scale.mode.tonic.name} ${t.theory.names[scale.mode.id]}`;
   return (
@@ -100,6 +108,83 @@ export function ChordPanel({
         )}
       </div>
       {!beginner && !canHarmonize && <p className="chord-hint">{text.needSeven}</p>}
+      <div className="voicing-controls">
+        {!beginner && (
+          <label htmlFor="voicing">
+            {t.voicing.title}
+            <select
+              id="voicing" value={preferences.voicing ?? "close"}
+              onChange={event => onChange({ voicing: choices[event.currentTarget.selectedIndex] })}
+            >
+              {choices.map(type => <option key={type} value={type}>{t.voicing[type]}</option>)}
+            </select>
+          </label>
+        )}
+        <label htmlFor="chord-shape">
+          {t.voicing.shape}
+          <select
+            id="chord-shape" value={shapeIndex} disabled={!shapes.length}
+            aria-describedby="shape-help"
+            onChange={event => {
+              const index = Number(event.currentTarget.value);
+              onChange({ shape: index < 0 ? undefined : { index, showFingers: preferences.shape?.showFingers ?? beginner } });
+            }}
+          >
+            <option value={-1}>{t.fingering.full}</option>
+            {shapes.map(({ frets, voicing }, index) => (
+              <option key={index} value={index}>
+                {index + 1} · {frets.map(fret => fret ?? "×").join(" ")} · {formatPitch(voicing.pitches[0])}
+              </option>
+            ))}
+          </select>
+        </label>
+        {shape && !preferences.markersOnly && (
+          <label className="toggle" htmlFor="chord-fingers">
+            <input
+              id="chord-fingers" type="checkbox" checked={preferences.shape?.showFingers ?? false}
+              onChange={event => onChange({ shape: { index: shapeIndex, showFingers: event.currentTarget.checked } })}
+            />
+            {t.fingering.numbers}
+          </label>
+        )}
+        <p id="shape-help" aria-live="polite">
+          {voicing.pitches.length < 2 ? t.voicing.needTones : !shapes.length
+            ? beginner ? text.unavailable : t.voicing.noShape
+            : t.voicing.guide}
+          {shape && preferences.shape?.showFingers && !preferences.markersOnly && <span>{t.fingering.legend}</span>}
+        </p>
+      </div>
+      {level === "advanced" && (
+        <details className="octave-controls">
+          <summary>{t.voicing.octaves}{shifted && ` · ${t.voicing.modified}`}</summary>
+          <div className="voicing-controls">
+            {chord.degrees.filter(tone => !hiddenDegrees.includes(tone.number)).map(tone => {
+              const current = preferences.octaves?.[tone.number] ?? 0;
+              return (
+                <label key={tone.number} htmlFor={`octave-${tone.number}`}>
+                  {tone.note.name} · {tone.interval.displayLabel}
+                  <select
+                    id={`octave-${tone.number}`} value={current}
+                    onChange={event => onChange({ octaves: {
+                      ...preferences.octaves, [tone.number]: shifts[event.currentTarget.selectedIndex],
+                    } })}
+                  >
+                    {shifts.map(shift => (
+                      <option key={shift} value={shift} disabled={!preservesBass(voicing, tone, shift - current)}>
+                        {shift > 0 ? "+1" : shift}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
+            <button type="button" className="button" disabled={!shifted} onClick={() => onChange({ octaves: undefined })}>
+              {t.voicing.reset}
+            </button>
+            <p>{t.voicing.preserve}</p>
+          </div>
+        </details>
+      )}
       <div className="scale-summary">
         <div className="scale-context" aria-live="polite">
           <strong>{voicing.symbol} · {text.types[chord.quality]}</strong>
@@ -131,16 +216,17 @@ export function ChordPanel({
           </label>
         )}
         <ol aria-label={text.arpeggio}>
-          {arpeggio(voicing, descending).map(pitch => {
-            const [position] = positionsForMidi(instrument, pitch.midi).sort((a, b) => a.fret - b.fret);
+          {sequence.map(pitch => {
+            const position = shape ? shape.positions.find(p => p.pitch.midi === pitch.midi)
+              : positionsForMidi(instrument, pitch.midi).sort((a, b) => a.fret - b.fret)[0];
             return (
               <li key={pitch.midi}>
                 <button
                   type="button"
-                  aria-pressed={selectedMidi === pitch.midi}
+                  aria-pressed={selectedPosition?.pitch.midi === pitch.midi && (!shape || selectedPosition.stringIndex === position?.stringIndex)}
                   disabled={!position}
                   title={position ? text.locate : text.unavailable}
-                  onClick={() => onSelect(position)}
+                  onClick={() => position && onSelect({ stringIndex: position.stringIndex, fret: position.fret, pitch: position.pitch })}
                 >
                   {formatPitch(pitch)}
                 </button>
