@@ -13,7 +13,7 @@ The frontend is built with Vite and React. Tauri serves the production build or 
 ## Core boundaries
 
 - **Pitch**: Tonal.js provides note parsing and MIDI conversion. Application-specific pitch types preserve letter, accidental, octave, MIDI, and pitch class.
-- **Instrument geometry**: Tunings are stored low to high. The diagram renders the player's view (highest string at the top) without changing string indices or sorting custom tunings by pitch.
+- **Instrument geometry**: Tunings are stored low to high. The diagram renders the player's view (highest string at the top) without changing string indices or sorting custom tunings by pitch. Handedness is a global view preference: it mirrors horizontal coordinates and keyboard traversal, never the instrument data or text glyphs.
 - **Persistence**: Custom instruments are stored as validated JSON in browser local storage. The Zustand store persists active preferences and custom instruments.
 - **Future theory**: Scale, mode, interval, voicing, progression, and coaching modules can extend `domain` without depending on React or Tauri.
 

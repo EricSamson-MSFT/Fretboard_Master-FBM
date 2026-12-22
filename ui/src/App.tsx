@@ -17,6 +17,7 @@ export default function App() {
     showNotes,
     theme,
     language: savedLanguage,
+    leftHanded,
     selectedPosition,
     selectInstrument,
     saveCustomInstrument,
@@ -24,6 +25,7 @@ export default function App() {
     setShowNotes,
     setTheme,
     setLanguage,
+    setLeftHanded,
     setSelectedPosition,
   } = useAppStore();
 
@@ -65,6 +67,17 @@ export default function App() {
               {Object.entries(t.themes).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
+            </select>
+          </label>
+          <label htmlFor="handedness">
+            {t.handedness}
+            <select
+              id="handedness"
+              value={leftHanded ? "left" : "right"}
+              onChange={(event) => setLeftHanded(event.target.value === "left")}
+            >
+              <option value="right">{t.rightHanded}</option>
+              <option value="left">{t.leftHanded}</option>
             </select>
           </label>
         </fieldset>
@@ -120,6 +133,7 @@ export default function App() {
         <section className="workspace">
           <Fretboard
             t={t}
+            leftHanded={leftHanded}
             instrument={selectedInstrument}
             appearance={appearance}
             showNotes={showNotes}

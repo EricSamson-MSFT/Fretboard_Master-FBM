@@ -305,9 +305,10 @@ select, input {
   .create-button { margin-inline-start: 0; }
 }
 
-@media (max-width: 660px) {
+@media (max-width: 900px) {
   .settings { width: 100%; gap: 8px; }
   .settings label { display: grid; flex: 1 1 100px; gap: 4px; }
+  .settings label[for="handedness"] { flex-basis: 140px; }
   .settings legend { float: none; margin-bottom: 6px; }
 }
 

@@ -12,6 +12,7 @@ interface AppState {
   showNotes: boolean;
   theme: "system" | "light" | "dark";
   language: Language;
+  leftHanded: boolean;
   selectedPosition: FretPosition | null;
   selectInstrument: (instrument: InstrumentConfiguration) => void;
   saveCustomInstrument: (instrument: InstrumentConfiguration) => void;
@@ -19,6 +20,7 @@ interface AppState {
   setShowNotes: (showNotes: boolean) => void;
   setTheme: (theme: "system" | "light" | "dark") => void;
   setLanguage: (language: Language) => void;
+  setLeftHanded: (leftHanded: boolean) => void;
   setSelectedPosition: (position: FretPosition | null) => void;
 }
 
@@ -32,6 +34,7 @@ export const useAppStore = create<AppState>()(
       showNotes: true,
       theme: "system",
       language: "en",
+      leftHanded: false,
       selectedPosition: null,
       selectInstrument: (instrument) =>
         set({
@@ -51,6 +54,7 @@ export const useAppStore = create<AppState>()(
       setShowNotes: (showNotes) => set({ showNotes }),
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
+      setLeftHanded: (leftHanded) => set({ leftHanded }),
       setSelectedPosition: (selectedPosition) => set({ selectedPosition }),
     }),
     { name: "fretboard-master.app.v1" },

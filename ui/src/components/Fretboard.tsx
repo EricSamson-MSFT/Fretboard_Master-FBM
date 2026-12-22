@@ -5,6 +5,7 @@ import { instrumentName, type Messages } from "../i18n";
 
 interface FretboardProps {
   t: Messages;
+  leftHanded?: boolean;
   instrument: InstrumentConfiguration;
   appearance: InstrumentConfiguration["appearance"];
   showNotes: boolean;
@@ -21,6 +22,7 @@ const colors = {
 
 export function Fretboard({
   t,
+  leftHanded = false,
   instrument,
   appearance,
   showNotes,
@@ -30,6 +32,9 @@ export function Fretboard({
   const titleId = useId();
   const descriptionId = useId();
   const palette = colors[appearance];
+  const width = 1000;
+  // Reflect coordinates only, keeping text upright and pitch calculations independent of orientation.
+  const displayX = (x: number) => leftHanded ? width - x : x;
   const left = 82;
   const right = 926;
   const fretWidth = (right - left) / instrument.fretCount;
@@ -52,26 +57,25 @@ export function Fretboard({
   const inlayRadius = Math.min(fretWidth * 0.4, nutSpacing / 2 - 11);
   const displayStrings = instrument.strings.map((string, stringIndex) => ({ string, stringIndex })).reverse();
   const positionRows = displayStrings.flatMap(({ string, stringIndex }) =>
-    Array.from({ length: instrument.fretCount + 1 }, (_, fret) => ({
-      stringIndex,
-      fret,
-      pitch: pitchAtOpenString(string.openMidi, fret),
-    })),
+    Array.from({ length: instrument.fretCount }, (_, column) => {
+      const fret = leftHanded ? instrument.fretCount - column : column + 1;
+      return { stringIndex, fret, pitch: pitchAtOpenString(string.openMidi, fret) };
+    }),
   );
 
   return (
     <figure className="fretboard-card">
       <svg
         className="fretboard-svg"
-        viewBox={`0 0 1000 ${endY + 36}`}
+        viewBox={`0 0 ${width} ${endY + 36}`}
         role="img"
         aria-labelledby={`${titleId} ${descriptionId}`}
       >
         <title id={titleId}>{t.boardTitle(instrumentName(instrument, t))}</title>
         <desc id={descriptionId}>{t.boardDescription(stringCount, instrument.fretCount)}</desc>
         <polygon
-          points={`${left - 6},${neckTop(left)} ${right + 6},${neckTop(right)}
-                   ${right + 6},${endY} ${left - 6},${neckBottom(left)}`}
+          points={`${displayX(left - 6)},${neckTop(left)} ${displayX(right + 6)},${neckTop(right)}
+                   ${displayX(right + 6)},${endY} ${displayX(left - 6)},${neckBottom(left)}`}
           fill={palette.neck}
           stroke={palette.edge}
           strokeWidth="5"
@@ -80,10 +84,10 @@ export function Fretboard({
 
         <g className="inlays" fill={palette.inlay} aria-hidden="true" pointerEvents="none">
           {[3, 5, 7, 9].map((fret) => (
-            <circle key={fret} cx={fretCenter(fret)} cy={stringY(centerGap, fretCenter(fret))} r={inlayRadius} />
+            <circle key={fret} cx={displayX(fretCenter(fret))} cy={stringY(centerGap, fretCenter(fret))} r={inlayRadius} />
           ))}
           {[stringCount - 1 - outerGap, outerGap].map((gap) => (
-            <circle key={gap} cx={fretCenter(12)} cy={stringY(gap, fretCenter(12))} r={inlayRadius} />
+            <circle key={gap} cx={displayX(fretCenter(12))} cy={stringY(gap, fretCenter(12))} r={inlayRadius} />
           ))}
         </g>
 
@@ -92,15 +96,15 @@ export function Fretboard({
           return (
             <g key={`fret-${fret}`}>
               <line
-                x1={x}
+                x1={displayX(x)}
                 y1={neckTop(x) + 2}
-                x2={x}
+                x2={displayX(x)}
                 y2={neckBottom(x) - 2}
                 stroke={fret === 0 ? "#f8fafc" : "#a7a29a"}
                 strokeWidth={fret === 0 ? 8 : 2}
               />
               {fret > 0 && (
-                <text x={fretCenter(fret)} y={endY + 24} textAnchor="middle" className="fret-number">
+                <text x={displayX(fretCenter(fret))} y={endY + 24} textAnchor="middle" className="fret-number">
                   {fret}
                 </text>
               )}
@@ -113,9 +117,9 @@ export function Fretboard({
           const thickness = 1.5 + (instrument.strings.length - stringIndex) * 0.12;
           return (
             <g key={string.id}>
-              <line x1={left} y1={y} x2={right} y2={stringY(stringIndex, right)} stroke={palette.string} strokeWidth={thickness} />
+              <line x1={displayX(left)} y1={y} x2={displayX(right)} y2={stringY(stringIndex, right)} stroke={palette.string} strokeWidth={thickness} />
               {showNotes && (
-                <text x="34" y={y + 5} textAnchor="middle" className="open-note">
+                <text x={displayX(34)} y={y + 5} textAnchor="middle" className="open-note">
                   {string.openPitchName}
                 </text>
               )}
@@ -124,7 +128,6 @@ export function Fretboard({
         })}
 
         {positionRows.map((position) => {
-          if (position.fret === 0) return null;
           const x = fretCenter(position.fret);
           const y = stringY(position.stringIndex, x);
           const isSelected =
@@ -134,7 +137,7 @@ export function Fretboard({
           return (
             <circle
               key={`${position.stringIndex}-${position.fret}`}
-              cx={x}
+              cx={displayX(x)}
               cy={y}
               r={isSelected ? 13 : 11}
               className={isSelected ? "position-marker selected" : "position-marker"}
@@ -154,25 +157,22 @@ export function Fretboard({
           );
         })}
 
-        {showNotes &&
-          positionRows
-            .filter((position) => position.fret > 0)
-            .map((position) => {
-              const x = fretCenter(position.fret);
-              const y = stringY(position.stringIndex, x);
-              return (
-                <text
-                  key={`note-${position.stringIndex}-${position.fret}`}
-                  x={x}
-                  y={y + 4}
-                  textAnchor="middle"
-                  className="marker-note"
-                  aria-hidden="true"
-                  pointerEvents="none"
-                >
-                  {formatPitch(position.pitch).replace(/\d+$/, "")}
-                </text>
-              );
+        {showNotes && positionRows.map((position) => {
+          const x = fretCenter(position.fret);
+          const y = stringY(position.stringIndex, x);
+          return (
+            <text
+              key={`note-${position.stringIndex}-${position.fret}`}
+              x={displayX(x)}
+              y={y + 4}
+              textAnchor="middle"
+              className="marker-note"
+              aria-hidden="true"
+              pointerEvents="none"
+            >
+              {formatPitch(position.pitch).replace(/\d+$/, "")}
+            </text>
+          );
         })}
       </svg>
       <figcaption className="sr-only">{t.selectPosition}</figcaption>

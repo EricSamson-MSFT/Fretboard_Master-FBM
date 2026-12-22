@@ -73,6 +73,38 @@ describe("Fretboard", () => {
     });
   });
 
+  it("mirrors the neck and labels horizontally and tabs from the leftmost fret", async () => {
+    const instrument = INSTRUMENT_PRESETS[3];
+    const props = {
+      t: messages.en, instrument, appearance: instrument.appearance, showNotes: true,
+      selectedPosition: null, onPositionSelect: vi.fn(),
+    };
+    const { container, rerender } = render(<Fretboard {...props} />);
+    const width = Number(screen.getByRole("img").getAttribute("viewBox")?.split(" ")[2]);
+    const points = () => [
+      ...container.querySelector("polygon")!.getAttribute("points")!.trim().split(/\s+/).map(pair => pair.split(",").map(Number)),
+      ...Array.from(container.querySelectorAll("line"), line => [
+        [Number(line.getAttribute("x1")), Number(line.getAttribute("y1"))],
+        [Number(line.getAttribute("x2")), Number(line.getAttribute("y2"))],
+      ]).flat(),
+      ...Array.from(container.querySelectorAll(".inlays circle"), dot => [
+        Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy")),
+      ]),
+      ...Array.from(container.querySelectorAll(".fret-number, .open-note"), label => [
+        Number(label.getAttribute("x")), Number(label.getAttribute("y")),
+      ]),
+    ];
+    const right = points();
+    rerender(<Fretboard {...props} leftHanded />);
+    expect(points()).toEqual(right.map(([x, y]) => [width - x, y]));
+    await userEvent.tab();
+    const first = screen.getByRole("button", { name: "String 5, fret 24, G4" });
+    expect(first).toHaveFocus();
+    expect(container.querySelector(".marker-note")?.getAttribute("x")).toBe(first.getAttribute("cx"));
+    await userEvent.keyboard("{Enter}");
+    expect(props.onPositionSelect).toHaveBeenCalledWith(expect.objectContaining({ stringIndex: 4, fret: 24 }));
+  });
+
   it("shows high E above low E and keeps selections tied to the original strings", async () => {
     const onPositionSelect = vi.fn();
     render(
