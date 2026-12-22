@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug app (Windows, MSVC)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/fretboard-master.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "cargo: build app (debug)"
+    },
+    {
+      "name": "Debug app (LLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "-p", "fretboard-master"],
+        "filter": { "name": "fretboard_master", "kind": "bin" }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Debug core unit tests (LLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "-p", "fbm-core", "--lib"],
+        "filter": { "name": "fbm_core", "kind": "lib" }
+      },
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
