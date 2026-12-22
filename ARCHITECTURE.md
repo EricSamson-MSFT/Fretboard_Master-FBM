@@ -19,4 +19,6 @@ The frontend is built with Vite and React. Tauri serves the production build or 
 
 ## Native layer
 
-`src-tauri` remains the small Tauri application shell. Rust native commands can be added for future file import/export or OS integration, while Milestone 1 uses no native commands beyond reading the app version.
+`src-tauri` hosts the desktop app and Tauri's updater plugin. Production desktop builds check GitHub's `releases/latest/download/latest.json` on startup. Browser previews and development builds skip the check. The Rust comparator requires a newer stable version, ignoring build metadata. The main window can check for updates, close the update resource, and request a verified download and installation.
+
+`UpdatePrompt` defers the prompt while the instrument editor is open. Only explicit consent calls `downloadAndInstall` on the checked update. The native plugin uses the pinned public key and requires the signed version to match the manifest. `scripts/build-release.mjs` stages separate `windows-x86_64-nsis` and `windows-x86_64-msi` entries so the installer type is preserved.

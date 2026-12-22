@@ -11,4 +11,6 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 fbm-core = { path = "../crates/fbm-core" }
+serde_json = "1"
 tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2.14.1"

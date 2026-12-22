@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import { Fretboard } from "./components/Fretboard";
 import { InstrumentEditor } from "./components/InstrumentEditor";
+import { UpdatePrompt } from "./components/UpdatePrompt";
 import { INSTRUMENT_PRESETS } from "./domain/instruments";
 import { formatPitch } from "./domain/pitch";
 import { instrumentName, languageNames, messages, resolveLanguage } from "./i18n";
@@ -164,6 +166,7 @@ export default function App() {
         </section>
       </main>
 
+      {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={editorOpen} />}
       <InstrumentEditor
         t={t}
         open={editorOpen}

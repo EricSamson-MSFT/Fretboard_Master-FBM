@@ -1,8 +1,16 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Fretboard Master",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "com.ericsamson.fretboardmaster",
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/EricSamson-MSFT/Fretboard_Master-FBM/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJFNkQ4Mjg2N0MwNzlEQkMKUldTOG5RZDhob0p0dmdCWHFtYXdjbHROakprY0pvYlJ5VzhoYTBoZ0d6b2lmbjlmMGZCTndsVG8K",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
   "build": {
     "beforeDevCommand": "npm run ui:dev",
     "beforeBuildCommand": "npm run build",

@@ -246,7 +246,7 @@ select, input {
   font-weight: 800;
 }
 
-.instrument-dialog {
+:is(.instrument-dialog, .update-dialog) {
   width: min(680px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   border: 1px solid var(--border);
@@ -256,7 +256,10 @@ select, input {
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
   padding: 22px;
 }
-.instrument-dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px); }
+:is(.instrument-dialog, .update-dialog)::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px); }
+.update-dialog { max-width: 28rem; line-height: 1.5; }
+.update-dialog h2 { margin: 6px 0; }
+.update-dialog .button:disabled { cursor: wait; opacity: 0.65; }
 .dialog-header { display: flex; justify-content: space-between; align-items: start; }
 .dialog-header h2 { margin: 6px 0 18px; }
 .icon-button {

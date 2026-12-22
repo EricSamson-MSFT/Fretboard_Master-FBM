@@ -11,6 +11,14 @@ fn get_app_version(app: AppHandle) -> String {
 fn main() {
     let app_name = fbm_core::app_name();
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_updater::Builder::new()
+                .default_version_comparator(|current, release| {
+                    release.version.pre.is_empty()
+                        && release.version.cmp_precedence(&current).is_gt()
+                })
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![get_app_version])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| panic!("error while building {app_name}: {error}"))

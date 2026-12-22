@@ -23,6 +23,14 @@ export function resolveLanguage(value: unknown): Language {
 
 const en = {
   workspace: "Instrument workspace",
+  update: {
+    title: "Update available",
+    description: (current: string, next: string) =>
+      `Update from ${current} to ${next}? Fretboard Master will download and verify the update, then restart to install it.`,
+    later: "Later", install: "Install update",
+    installing: "Downloading and verifying the update…",
+    failed: "The update could not be installed. Try again or choose Later to keep using this version.",
+  },
   settings: "Settings", language: "Language", theme: "Theme",
   themes: { system: "System", light: "Light", dark: "Dark" },
   controls: "Instrument controls", instrument: "Instrument", details: "Instrument details",
@@ -57,6 +65,14 @@ export const messages: Record<Language, Messages> = {
   en,
   fr: {
     workspace: "Espace de travail",
+    update: {
+      title: "Mise à jour disponible",
+      description: (current, next) =>
+        `Passer de la version ${current} à la version ${next} ? Fretboard Master téléchargera et vérifiera la mise à jour, puis redémarrera pour l’installer.`,
+      later: "Plus tard", install: "Installer la mise à jour",
+      installing: "Téléchargement et vérification de la mise à jour…",
+      failed: "Impossible d’installer la mise à jour. Réessayez ou choisissez « Plus tard » pour continuer avec cette version.",
+    },
     settings: "Paramètres", language: "Langue", theme: "Thème",
     themes: { system: "Système", light: "Clair", dark: "Sombre" },
     controls: "Réglages de l’instrument", instrument: "Instrument", details: "Détails de l’instrument",
@@ -91,6 +107,14 @@ export const messages: Record<Language, Messages> = {
   },
   es: {
     workspace: "Espacio de trabajo",
+    update: {
+      title: "Actualización disponible",
+      description: (current, next) =>
+        `¿Actualizar de la versión ${current} a la ${next}? Fretboard Master descargará y verificará la actualización y se reiniciará para instalarla.`,
+      later: "Más tarde", install: "Instalar actualización",
+      installing: "Descargando y verificando la actualización…",
+      failed: "No se pudo instalar la actualización. Vuelve a intentarlo o elige «Más tarde» para seguir usando esta versión.",
+    },
     settings: "Ajustes", language: "Idioma", theme: "Tema",
     themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
     controls: "Controles del instrumento", instrument: "Instrumento", details: "Detalles del instrumento",
@@ -125,6 +149,14 @@ export const messages: Record<Language, Messages> = {
   },
   de: {
     workspace: "Instrumentenansicht",
+    update: {
+      title: "Update verfügbar",
+      description: (current, next) =>
+        `Von Version ${current} auf ${next} aktualisieren? Fretboard Master lädt das Update herunter, prüft es und startet zur Installation neu.`,
+      later: "Später", install: "Update installieren",
+      installing: "Das Update wird heruntergeladen und geprüft…",
+      failed: "Das Update konnte nicht installiert werden. Versuche es erneut oder wähle „Später“, um diese Version weiter zu verwenden.",
+    },
     settings: "Einstellungen", language: "Sprache", theme: "Design",
     themes: { system: "System", light: "Hell", dark: "Dunkel" },
     controls: "Instrumenteneinstellungen", instrument: "Instrument", details: "Instrumentendetails",
@@ -159,6 +191,14 @@ export const messages: Record<Language, Messages> = {
   },
   it: {
     workspace: "Area di lavoro",
+    update: {
+      title: "Aggiornamento disponibile",
+      description: (current, next) =>
+        `Passare dalla versione ${current} alla ${next}? Fretboard Master scaricherà e verificherà l’aggiornamento, poi si riavvierà per installarlo.`,
+      later: "Più tardi", install: "Installa aggiornamento",
+      installing: "Download e verifica dell’aggiornamento in corso…",
+      failed: "Impossibile installare l’aggiornamento. Riprova o scegli «Più tardi» per continuare a usare questa versione.",
+    },
     settings: "Impostazioni", language: "Lingua", theme: "Tema",
     themes: { system: "Sistema", light: "Chiaro", dark: "Scuro" },
     controls: "Controlli dello strumento", instrument: "Strumento", details: "Dettagli dello strumento",

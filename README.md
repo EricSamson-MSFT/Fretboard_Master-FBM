@@ -14,6 +14,12 @@ The neck is narrower at the nut and widens toward the higher frets. Its height f
 
 Choose **Settings → Language** in the header to switch between English (default), Français, Español, Deutsch, and Italiano. The change takes effect immediately and is saved locally. All translations work offline. Custom instrument names and note spelling stay unchanged.
 
+## App updates
+
+The packaged desktop app checks GitHub for a newer stable version once at startup. The fretboard works offline and does not wait for the check. **Later** or Escape skips the update until next launch. **Install update** downloads the matching installer, verifies its signature and version, and restarts the app. No GitHub account is needed.
+
+The original v0.1.0 installers predate the updater. Install v0.1.1 or later manually once, using the same installer type as before.
+
 ## Developing in VS Code
 
 The app uses Rust, [Tauri 2](https://tauri.app), React, TypeScript, Vite, Zustand, and Tonal.js. See [Architecture](ARCHITECTURE.md) for the project structure.
@@ -40,6 +46,14 @@ npm run dev
 | Run all tests | `cargo test --workspace` and `npm test` |
 | Format and lint | `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` |
 | Regenerate icons | `npm run icons` |
+
+### Publishing an update (Windows x64 maintainers)
+
+1. Set the same new stable `X.Y.Z` version in `package.json` and its lockfile, the Cargo workspace and its lockfile, and `src-tauri/tauri.conf.json`.
+2. Run `npm run release:windows` on the signing machine. It uses the Tauri key pair `%USERPROFILE%\.tauri\fbm-updater.key` and `fbm-updater.key.pub`. Keep a secure backup outside the checkout. Never publish the private key or replace it for an ordinary release.
+3. Attach **both installers and `latest.json`** from `target/release/fbm-vX.Y.Z/` to a draft GitHub release tagged `vX.Y.Z`. Keep the filenames unchanged and publish it as the latest stable release after all three uploads finish. The manifest embeds both installer signatures.
+
+`npm run tauri build` alone is for local installer builds, not publishing updates. Tauri updater signatures do not replace Windows Authenticode signing.
 
 ## Project layout
 
