@@ -1,19 +1,19 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { FretboardAppearance, FretPosition, InstrumentConfiguration } from "../domain/models";
-import { INSTRUMENT_PRESETS } from "../domain/instruments";
+import { applyTuning, INSTRUMENT_PRESETS, matchingTuning } from "../domain/instruments";
 import { pitchAtOpenString } from "../domain/pitch";
 import type { ChordPreferences } from "../domain/chords";
 import { scaleFamilies, type DegreeDisplay, type ScalePreferences } from "../domain/scales";
+import { isPlayerLevel, musicForLevel, requiredUpgrade, type MusicSettings, type PlayerLevel } from "../domain/playerLevels";
 import type { Language } from "../i18n";
 
-interface FretboardDiagram {
+interface FretboardDiagram extends MusicSettings {
   name: string;
   instrumentId: string;
+  tuningPresetId?: string;
   appearance: FretboardAppearance;
   showNotes: boolean;
-  scale: ScalePreferences;
-  chord: ChordPreferences;
   position: Pick<FretPosition, "stringIndex" | "fret"> | null;
 }
 
@@ -32,7 +32,7 @@ function replaceDiagrams(
   }
 }
 
-interface AppState {
+interface AppState extends MusicSettings {
   instrumentId: string;
   selectedInstrument: InstrumentConfiguration;
   customInstruments: InstrumentConfiguration[];
@@ -42,11 +42,12 @@ interface AppState {
   language: Language;
   leftHanded: boolean;
   degreeDisplay: DegreeDisplay;
-  scale: ScalePreferences;
-  chord: ChordPreferences;
+  playerLevel: PlayerLevel;
+  levelViews: Partial<Record<PlayerLevel, MusicSettings>>;
   diagrams: FretboardDiagram[];
   selectedPosition: FretPosition | null;
   selectInstrument: (instrument: InstrumentConfiguration) => void;
+  selectTuning: (tuning: InstrumentConfiguration) => void;
   saveCustomInstrument: (instrument: InstrumentConfiguration) => void;
   setAppearance: (appearance: FretboardAppearance) => void;
   setShowNotes: (showNotes: boolean) => void;
@@ -54,6 +55,7 @@ interface AppState {
   setLanguage: (language: Language) => void;
   setLeftHanded: (leftHanded: boolean) => void;
   setDegreeDisplay: (degreeDisplay: DegreeDisplay) => void;
+  setPlayerLevel: (level: PlayerLevel) => void;
   setScale: (change: Partial<ScalePreferences>) => void;
   setChord: (change: Partial<ChordPreferences>) => void;
   saveDiagram: (name: string) => void;
@@ -74,6 +76,8 @@ export const useAppStore = create<AppState>()(
       language: "en",
       leftHanded: false,
       degreeDisplay: "intervals",
+      playerLevel: "beginner",
+      levelViews: {},
       scale: { enabled: true, parent: "C", familyId: "major", modeIndex: 0, markersOnly: false, hiddenDegrees: [] },
       chord: {
         enabled: false, source: "direct", root: "C", quality: "M", scaleDegree: 1, size: 3,
@@ -88,6 +92,10 @@ export const useAppStore = create<AppState>()(
           appearance: instrument.appearance,
           selectedPosition: null,
         }),
+      selectTuning: (tuning) => set(state => {
+        const selectedInstrument = applyTuning(state.selectedInstrument, tuning);
+        return { selectedInstrument, instrumentId: selectedInstrument.id, selectedPosition: null };
+      }),
       saveCustomInstrument: (instrument) =>
         set((state) => ({
           customInstruments: [
@@ -101,6 +109,16 @@ export const useAppStore = create<AppState>()(
       setLanguage: (language) => set({ language }),
       setLeftHanded: (leftHanded) => set({ leftHanded }),
       setDegreeDisplay: (degreeDisplay) => set({ degreeDisplay }),
+      setPlayerLevel: (level) => set(({ playerLevel, levelViews, scale, chord }) => {
+        if (level === playerLevel) return {};
+        const view = musicForLevel(level, levelViews[level] ?? { scale, chord });
+        return {
+          playerLevel: level,
+          levelViews: { ...levelViews, [playerLevel]: { scale, chord } },
+          scale: view.scale,
+          chord: { ...view.chord, enabled: chord.enabled },
+        };
+      }),
       setScale: (change) => set(({ scale, chord }) => {
         const next = { ...scale, ...change };
         if (next.parent !== scale.parent || next.familyId !== scale.familyId) next.modeIndex = 0;
@@ -126,18 +144,26 @@ export const useAppStore = create<AppState>()(
         return { chord: next };
       }),
       saveDiagram: (name) => {
-        const { instrumentId, appearance, showNotes, scale, chord, selectedPosition, diagrams } = get();
+        const { instrumentId, selectedInstrument, appearance, showNotes, scale, chord, selectedPosition, diagrams } = get();
         if (!name.trim() || diagrams.some(item => item.name === name)) throw new Error("Invalid diagram name");
         const position = selectedPosition && { stringIndex: selectedPosition.stringIndex, fret: selectedPosition.fret };
-        replaceDiagrams(set, diagrams, [...diagrams, { name, instrumentId, appearance, showNotes, scale, chord, position }]);
+        const tuningPresetId = selectedInstrument.isPreset ? undefined : matchingTuning(selectedInstrument)?.id;
+        replaceDiagrams(set, diagrams, [...diagrams, {
+          name, instrumentId, tuningPresetId, appearance, showNotes, scale, chord, position,
+        }]);
       },
       loadDiagram: (name) => {
-        const { diagrams, customInstruments } = get();
+        const { diagrams, customInstruments, playerLevel } = get();
         const diagram = diagrams.find(item => item.name === name);
         if (!diagram) throw new Error("Diagram not found");
-        const { instrumentId, appearance, showNotes, scale, chord, position } = diagram;
-        const selectedInstrument = [...INSTRUMENT_PRESETS, ...customInstruments].find(item => item.id === instrumentId);
-        if (!selectedInstrument) throw new Error("Diagram instrument not found");
+        if (requiredUpgrade(playerLevel, diagram)) throw new Error("Diagram requires a higher player level");
+        const { instrumentId, appearance, showNotes, position } = diagram;
+        const { scale, chord } = musicForLevel(playerLevel, diagram);
+        const instrument = [...INSTRUMENT_PRESETS, ...customInstruments].find(item => item.id === instrumentId);
+        if (!instrument) throw new Error("Diagram instrument not found");
+        const tuning = INSTRUMENT_PRESETS.find(item => item.id === diagram.tuningPresetId);
+        if (diagram.tuningPresetId && !tuning) throw new Error("Diagram tuning not found");
+        const selectedInstrument = tuning ? applyTuning(instrument, tuning) : instrument;
         const selectedPosition = position && {
           ...position,
           pitch: pitchAtOpenString(selectedInstrument.strings[position.stringIndex].openMidi, position.fret),
@@ -154,14 +180,17 @@ export const useAppStore = create<AppState>()(
       name: "fretboard-master.app.v1",
       merge: (saved, current) => {
         if (!saved || typeof saved !== "object") return current;
-        const state = { ...current, ...saved };
+        // Before levels were introduced all controls were available.
+        const playerLevel = "playerLevel" in saved && isPlayerLevel(saved.playerLevel)
+          ? saved.playerLevel : "advanced";
+        const state = { ...current, ...saved, playerLevel };
         // Older scale preferences combined label style and marker visibility.
         if (state.scale && "display" in state.scale) {
           const { display, ...scale } = state.scale;
           state.scale = { ...scale, markersOnly: display === "markers" };
           if (display === "notes" || display === "intervals") state.degreeDisplay = display;
         }
-        return state;
+        return { ...state, ...musicForLevel(playerLevel, state) };
       },
     },
   ),

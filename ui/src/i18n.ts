@@ -25,6 +25,13 @@ export function resolveLanguage(value: unknown): Language {
 
 const en = {
   workspace: "Instrument workspace",
+  player: {
+    label: "Player level", beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced",
+    naturalMinor: "Natural minor", practice: "Try this",
+    find: (root: string) => `Find ${root} on the neck. Select a gold marker to start.`,
+    next: (note: string, target: string) => `You found ${note}. Can you find ${target} next?`,
+    requires: (level: string) => `This diagram needs ${level} or higher. Change Player level in Settings to load it.`,
+  },
   chords: {
     view: "View", scales: "Scales", title: "Chords & arpeggios", source: "Build from",
     direct: "Root and quality", fromScale: "Current scale", root: "Root", quality: "Chord quality", structure: "Structure",
@@ -104,6 +111,9 @@ const en = {
   position: (string: number, fret: number, pitch: string) => `String ${string}, fret ${fret}, ${pitch}`,
   customInstrument: "Custom instrument", defaultName: "Custom Instrument",
   setup: "Instrument setup", create: "Create custom instrument", close: "Close editor",
+  instrumentType: "Instrument type", instrumentTypes: { guitar: "Guitar", bass: "Bass", custom: "Other" },
+  savedTuning: "Saved tuning",
+  tuningHint: "Low to high, including octaves. Choose the type and string count first, then adjust any pitch. For other tunings, enter each pitch manually.",
   name: "Name", appearance: "Appearance", openPitches: "Open-string pitches",
   cancel: "Cancel", save: "Save instrument",
   validation: defaultValidationMessages,
@@ -116,6 +126,13 @@ export const messages: Record<Language, Messages> = {
   en,
   fr: {
     workspace: "Espace de travail",
+    player: {
+      label: "Niveau de jeu", beginner: "Débutant", intermediate: "Intermédiaire", advanced: "Avancé",
+      naturalMinor: "Mineure naturelle", practice: "À vous de jouer",
+      find: root => `Trouvez ${root} sur le manche. Sélectionnez un repère doré pour commencer.`,
+      next: (note, target) => `Vous avez trouvé ${note}. Pouvez-vous trouver ${target} maintenant ?`,
+      requires: level => `Ce diagramme nécessite au moins le niveau ${level}. Modifiez le niveau de jeu dans les paramètres pour le charger.`,
+    },
     chords: {
       view: "Vue", scales: "Gammes", title: "Accords et arpèges", source: "Construction",
       direct: "Fondamentale et qualité", fromScale: "Gamme actuelle", root: "Fondamentale", quality: "Qualité de l’accord", structure: "Structure",
@@ -195,6 +212,9 @@ export const messages: Record<Language, Messages> = {
     position: (string, fret, pitch) => `Corde ${string}, case ${fret}, ${pitch}`,
     customInstrument: "Instrument personnalisé", defaultName: "Instrument personnalisé",
     setup: "Configuration de l’instrument", create: "Créer un instrument personnalisé", close: "Fermer l’éditeur",
+    instrumentType: "Type d’instrument", instrumentTypes: { guitar: "Guitare", bass: "Basse", custom: "Autre" },
+    savedTuning: "Accordage enregistré",
+    tuningHint: "Du grave à l’aigu, avec les octaves. Choisissez d’abord le type et le nombre de cordes, puis ajustez les notes. Pour les autres accordages, saisissez chaque note manuellement.",
     name: "Nom", appearance: "Aspect", openPitches: "Notes des cordes à vide",
     cancel: "Annuler", save: "Enregistrer l’instrument",
     validation: {
@@ -207,6 +227,13 @@ export const messages: Record<Language, Messages> = {
   },
   es: {
     workspace: "Espacio de trabajo",
+    player: {
+      label: "Nivel", beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzado",
+      naturalMinor: "Menor natural", practice: "Prueba esto",
+      find: root => `Busca ${root} en el diapasón. Selecciona un marcador dorado para empezar.`,
+      next: (note, target) => `Encontraste ${note}. ¿Puedes encontrar ${target} ahora?`,
+      requires: level => `Este diagrama requiere el nivel ${level} o superior. Cambia el nivel en Ajustes para cargarlo.`,
+    },
     chords: {
       view: "Vista", scales: "Escalas", title: "Acordes y arpegios", source: "Construir a partir de",
       direct: "Fundamental y calidad", fromScale: "Escala actual", root: "Fundamental", quality: "Calidad del acorde", structure: "Estructura",
@@ -286,6 +313,9 @@ export const messages: Record<Language, Messages> = {
     position: (string, fret, pitch) => `Cuerda ${string}, traste ${fret}, ${pitch}`,
     customInstrument: "Instrumento personalizado", defaultName: "Instrumento personalizado",
     setup: "Configuración del instrumento", create: "Crear instrumento personalizado", close: "Cerrar editor",
+    instrumentType: "Tipo de instrumento", instrumentTypes: { guitar: "Guitarra", bass: "Bajo", custom: "Otro" },
+    savedTuning: "Afinación guardada",
+    tuningHint: "De grave a agudo, con octavas. Elige primero el tipo y el número de cuerdas y luego ajusta las notas. Para otras afinaciones, introduce cada nota manualmente.",
     name: "Nombre", appearance: "Aspecto", openPitches: "Notas de las cuerdas al aire",
     cancel: "Cancelar", save: "Guardar instrumento",
     validation: {
@@ -298,6 +328,13 @@ export const messages: Record<Language, Messages> = {
   },
   de: {
     workspace: "Instrumentenansicht",
+    player: {
+      label: "Spielniveau", beginner: "Anfänger", intermediate: "Mittelstufe", advanced: "Fortgeschritten",
+      naturalMinor: "Natürlich Moll", practice: "Probier es aus",
+      find: root => `Finde ${root} auf dem Griffbrett. Wähle zuerst eine goldene Markierung.`,
+      next: (note, target) => `Du hast ${note} gefunden. Findest du als Nächstes ${target}?`,
+      requires: level => `Dieses Diagramm erfordert mindestens das Niveau „${level}“. Ändere zum Laden das Spielniveau in den Einstellungen.`,
+    },
     chords: {
       view: "Ansicht", scales: "Tonleitern", title: "Akkorde und Arpeggien", source: "Grundlage",
       direct: "Grundton und Akkordtyp", fromScale: "Aktuelle Tonleiter", root: "Grundton", quality: "Akkordtyp", structure: "Aufbau",
@@ -377,6 +414,9 @@ export const messages: Record<Language, Messages> = {
     position: (string, fret, pitch) => `Saite ${string}, Bund ${fret}, ${pitch}`,
     customInstrument: "Eigenes Instrument", defaultName: "Eigenes Instrument",
     setup: "Instrument einrichten", create: "Eigenes Instrument erstellen", close: "Editor schließen",
+    instrumentType: "Instrumententyp", instrumentTypes: { guitar: "Gitarre", bass: "Bass", custom: "Sonstiges" },
+    savedTuning: "Gespeicherte Stimmung",
+    tuningHint: "Von tief nach hoch, mit Oktaven. Wähle zuerst den Typ und die Saitenzahl und passe dann die Töne an. Gib für andere Stimmungen jeden Ton von Hand ein.",
     name: "Name", appearance: "Aussehen", openPitches: "Töne der leeren Saiten",
     cancel: "Abbrechen", save: "Instrument speichern",
     validation: {
@@ -389,6 +429,13 @@ export const messages: Record<Language, Messages> = {
   },
   it: {
     workspace: "Area di lavoro",
+    player: {
+      label: "Livello", beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzato",
+      naturalMinor: "Minore naturale", practice: "Prova così",
+      find: root => `Trova ${root} sulla tastiera. Seleziona un indicatore dorato per iniziare.`,
+      next: (note, target) => `Hai trovato ${note}. Ora riesci a trovare ${target}?`,
+      requires: level => `Questo diagramma richiede almeno il livello ${level}. Cambia il livello nelle impostazioni per caricarlo.`,
+    },
     chords: {
       view: "Vista", scales: "Scale", title: "Accordi e arpeggi", source: "Costruisci da",
       direct: "Fondamentale e qualità", fromScale: "Scala corrente", root: "Fondamentale", quality: "Qualità dell’accordo", structure: "Struttura",
@@ -468,6 +515,9 @@ export const messages: Record<Language, Messages> = {
     position: (string, fret, pitch) => `Corda ${string}, tasto ${fret}, ${pitch}`,
     customInstrument: "Strumento personalizzato", defaultName: "Strumento personalizzato",
     setup: "Configurazione dello strumento", create: "Crea uno strumento personalizzato", close: "Chiudi editor",
+    instrumentType: "Tipo di strumento", instrumentTypes: { guitar: "Chitarra", bass: "Basso", custom: "Altro" },
+    savedTuning: "Accordatura salvata",
+    tuningHint: "Dal grave all’acuto, con le ottave. Scegli prima il tipo e il numero di corde, poi regola le note. Per altre accordature, inserisci ogni nota manualmente.",
     name: "Nome", appearance: "Aspetto", openPitches: "Note delle corde a vuoto",
     cancel: "Annulla", save: "Salva strumento",
     validation: {
@@ -483,4 +533,10 @@ export const messages: Record<Language, Messages> = {
 export function instrumentName(instrument: InstrumentConfiguration, t: Messages): string {
   const presets: Record<string, string> = t.presets;
   return instrument.isPreset ? presets[instrument.id] ?? instrument.name : instrument.name;
+}
+
+export function tuningName(tuning: InstrumentConfiguration, kind: InstrumentConfiguration["kind"], t: Messages) {
+  if (!tuning.isPreset) return t.savedTuning;
+  if (kind === "custom") return instrumentName(tuning, t);
+  return tuning.id.endsWith("-drop-d") ? "Drop D" : t.theory.standard;
 }

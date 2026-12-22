@@ -109,7 +109,7 @@ main {
   background: var(--panel);
   box-shadow: var(--shadow);
 }
-.toolbar label, .settings label, .scale-controls label, .diagram-panel label, .arpeggio label, .scale-summary .toggle {
+.toolbar label, .fixed-tuning, .settings label, .scale-controls label, .diagram-panel label, .arpeggio label, .scale-summary .toggle {
   display: grid;
   gap: 6px;
   color: var(--muted);
@@ -127,6 +127,7 @@ select, input {
 }
 .toolbar label { min-width: 0; max-width: 100%; }
 .toolbar label select { min-width: min(120px, 100%); }
+.fixed-tuning strong { display: flex; align-items: center; min-height: 40px; color: var(--text); }
 .settings {
   display: flex;
   align-items: center;
@@ -140,6 +141,7 @@ select, input {
 .settings legend { float: left; padding: 0; }
 .settings label { display: flex; align-items: center; gap: 8px; }
 .settings select { min-height: 36px; }
+#player-level { background: var(--accent-soft); border-color: var(--accent); }
 .toggle { display: flex !important; min-height: 40px; align-items: center; grid-auto-flow: column; gap: 8px !important; }
 .toggle input { min-height: 18px; width: 18px; height: 18px; accent-color: var(--accent); }
 
@@ -171,6 +173,7 @@ select, input {
   gap: 12px;
 }
 .scale-controls select { font-size: 0.875rem; }
+.basic-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .scale-controls .toggle { align-self: end; }
 .scale-controls select:disabled { opacity: 1; color: var(--muted); cursor: default; }
 .scale-summary {
@@ -244,6 +247,20 @@ select, input {
 }
 .degree-actions button:enabled:hover { background: var(--accent-soft); }
 .degree-actions button:disabled { color: var(--muted); cursor: default; }
+.starter-notes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.starter-notes li {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.starter-notes li:first-child { background: #ffe2a1; color: #402808; }
+.practice-tip { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: var(--accent-soft); line-height: 1.5; }
+.practice-tip strong { display: block; margin-bottom: 4px; color: var(--accent); }
 
 .chord-controls { grid-template-columns: minmax(0, 1.25fr) minmax(110px, 0.7fr) minmax(0, 1.5fr) minmax(0, 1fr); }
 .chord-hint { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; }
@@ -416,10 +433,12 @@ select, input {
   font-size: 24px;
 }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.instrument-name { grid-column: 1 / -1; }
 .form-grid label, .string-grid label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 700; }
 .form-grid input, .form-grid select, .string-grid input { width: 100%; }
 .string-grid { border: 0; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .string-grid legend { margin-bottom: 8px; color: var(--muted); font-size: 12px; font-weight: 800; }
+#tuning-hint { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; line-height: 1.5; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .error-panel { border: 1px solid #dc2626; border-radius: 9px; color: #dc2626; padding: 8px 12px; margin-bottom: 12px; }
 .error-panel p { margin: 3px 0; }
@@ -442,6 +461,7 @@ select, input {
   .theory-panel dl div { gap: 8px; border: 0; }
   .pitch-orb { margin: 0; width: 48px; font-size: 1rem; }
   .selected-degree, .panel-empty { margin: 0; }
+  .practice-tip { margin: 0; flex: 1 1 190px; }
 }
 
 @media (max-width: 860px) {
@@ -453,11 +473,11 @@ select, input {
   .create-button { margin-inline-start: 0; }
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1480px) {
   .settings label { display: grid; gap: 4px; }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1070px) {
   .settings { width: 100%; gap: 8px; }
   .settings label { flex: 1 1 130px; }
   .settings legend { float: none; margin-bottom: 6px; }

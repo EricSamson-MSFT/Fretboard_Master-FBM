@@ -11,12 +11,16 @@ function memoryStorage() {
 }
 
 describe("custom instrument persistence", () => {
-  it("round-trips valid custom instruments through JSON storage", () => {
+  it("round-trips typed and legacy custom instruments through JSON storage", () => {
     const storage = memoryStorage();
-    const instrument = createCustomInstrument("Workshop Bass", ["C1", "G1", "D2", "A2"], 22, "beige");
-    saveCustomInstruments(storage, [instrument]);
+    const instruments = [
+      createCustomInstrument("Workshop Bass", ["C1", "G1", "D2", "A2"], 22, "beige", "bass"),
+      createCustomInstrument("Guitar", ["D2", "A2", "D3", "G3", "B3", "E4"], 21, "natural", "guitar"),
+      createCustomInstrument("Other", ["G3", "D4", "A4", "E5"], 20, "black"),
+    ];
+    saveCustomInstruments(storage, instruments);
     expect(storage.getItem(INSTRUMENTS_STORAGE_KEY)).toContain("Workshop Bass");
-    expect(loadCustomInstruments(storage)).toHaveLength(1);
+    expect(loadCustomInstruments(storage)).toEqual(instruments);
   });
 
   it("ignores malformed or invalid persisted data", () => {

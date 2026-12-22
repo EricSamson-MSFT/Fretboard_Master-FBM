@@ -1,41 +1,39 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FretboardAppearance, InstrumentConfiguration } from "../domain/models";
-import { createCustomInstrument, validateInstrumentInput } from "../domain/instruments";
+import { createCustomInstrument, instrumentKinds, standardPitches, validateInstrumentInput } from "../domain/instruments";
 import type { Messages } from "../i18n";
 
 interface InstrumentEditorProps {
   t: Messages;
-  open: boolean;
+  initialInstrument: InstrumentConfiguration;
   onClose: () => void;
   onSave: (instrument: InstrumentConfiguration) => void;
 }
 
-export function InstrumentEditor({ t, open, onClose, onSave }: InstrumentEditorProps) {
+export function InstrumentEditor({ t, initialInstrument, onClose, onSave }: InstrumentEditorProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [editedName, setEditedName] = useState<string>();
   const name = editedName ?? t.defaultName;
-  const [stringCount, setStringCount] = useState(6);
+  const [kind, setKind] = useState(initialInstrument.kind);
+  const [stringCount, setStringCount] = useState(initialInstrument.strings.length);
   const [fretCount, setFretCount] = useState(24);
   const [appearance, setAppearance] = useState<FretboardAppearance>("natural");
-  const [openPitches, setOpenPitches] = useState(["E2", "A2", "D3", "G3", "B3", "E4"]);
+  const [openPitches, setOpenPitches] = useState(() =>
+    standardPitches(kind, stringCount) ?? initialInstrument.strings.map(string => string.openPitchName));
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
-    if (open && dialogRef.current && !dialogRef.current.open) {
-      dialogRef.current.showModal();
-    }
-    if (!open && dialogRef.current?.open) {
-      dialogRef.current.close();
-    }
-  }, [open]);
+    if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+  }, []);
 
-  function resizeStrings(count: number) {
+  function configureStrings(nextKind: InstrumentConfiguration["kind"], count: number) {
+    setKind(nextKind);
     setStringCount(count);
+    setErrors([]);
     if (!Number.isInteger(count) || count < 4 || count > 8) return;
-    setOpenPitches((current) => {
-      const defaults = ["E2", "A2", "D3", "G3", "B3", "E4", "C5", "G5"];
-      return Array.from({ length: count }, (_, index) => current[index] ?? defaults[index]);
-    });
+    const standard = standardPitches(nextKind, count);
+    setOpenPitches(current => standard ?? Array.from({ length: count }, (_, index) =>
+      nextKind === kind ? current[index] ?? "" : ""));
   }
 
   function submit(event: FormEvent) {
@@ -46,7 +44,7 @@ export function InstrumentEditor({ t, open, onClose, onSave }: InstrumentEditorP
       setErrors(validation.errors);
       return;
     }
-    const instrument = createCustomInstrument(name, pitches, fretCount, appearance);
+    const instrument = createCustomInstrument(name, pitches, fretCount, appearance, kind);
     try {
       onSave(instrument);
     } catch (error) {
@@ -62,11 +60,7 @@ export function InstrumentEditor({ t, open, onClose, onSave }: InstrumentEditorP
       ref={dialogRef}
       className="instrument-dialog"
       aria-labelledby="instrument-editor-title"
-      onCancel={onClose}
-      onClose={() => {
-        setErrors([]);
-        onClose();
-      }}
+      onClose={onClose}
     >
       <form noValidate onSubmit={submit}>
         <div className="dialog-header">
@@ -84,13 +78,23 @@ export function InstrumentEditor({ t, open, onClose, onSave }: InstrumentEditorP
         )}
 
         <div className="form-grid">
-          <label>
+          <label className="instrument-name">
             <span>{t.name}</span>
             <input value={name} onChange={(event) => setEditedName(event.target.value)} />
           </label>
+          <label htmlFor="instrument-type">
+            <span>{t.instrumentType}</span>
+            <select
+              id="instrument-type"
+              value={kind}
+              onChange={event => configureStrings(instrumentKinds[event.currentTarget.selectedIndex], stringCount)}
+            >
+              {instrumentKinds.map(type => <option key={type} value={type}>{t.instrumentTypes[type]}</option>)}
+            </select>
+          </label>
           <label>
             <span>{t.strings}</span>
-            <input type="number" min="4" max="8" value={stringCount} onChange={(event) => resizeStrings(Number(event.target.value))} />
+            <input type="number" min="4" max="8" value={stringCount || ""} onChange={event => configureStrings(kind, Number(event.currentTarget.value))} />
           </label>
           <label>
             <span>{t.frets}</span>
@@ -106,19 +110,18 @@ export function InstrumentEditor({ t, open, onClose, onSave }: InstrumentEditorP
           </label>
         </div>
 
-        <fieldset className="string-grid">
+        <fieldset className="string-grid" aria-describedby="tuning-hint">
           <legend>{t.openPitches}</legend>
+          <p id="tuning-hint">{t.tuningHint}</p>
           {openPitches.map((openPitch, index) => (
             <label key={index}>
               <span>{t.string} {index + 1}</span>
               <input
                 value={openPitch}
-                placeholder="E2"
-                onChange={(event) =>
-                  setOpenPitches((current) =>
-                    current.map((pitch, pitchIndex) => pitchIndex === index ? event.target.value : pitch),
-                  )
-                }
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setOpenPitches(current => current.map((pitch, i) => i === index ? value : pitch));
+                }}
               />
             </label>
           ))}

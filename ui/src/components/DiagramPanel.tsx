@@ -1,14 +1,18 @@
 import { useState, type FormEvent } from "react";
+import { requiredUpgrade } from "../domain/playerLevels";
 import type { Messages } from "../i18n";
 import { useAppStore } from "../state/appStore";
 
 export function DiagramPanel({ t }: { t: Messages }) {
-  const { diagrams, saveDiagram, loadDiagram, deleteDiagram } = useAppStore();
+  const { diagrams, playerLevel, saveDiagram, loadDiagram, deleteDiagram } = useAppStore();
   const [name, setName] = useState("");
   const [selected, setSelected] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [status, setStatus] = useState<"saved" | "loaded" | "removed" | "duplicate" | "required" | "failed" | null>(null);
   const text = t.diagrams;
+  const diagram = diagrams.find(item => item.name === selected);
+  const needsLevel = diagram && requiredUpgrade(playerLevel, diagram);
+  const saveError = status === "duplicate" || status === "required" || status === "failed";
 
   function perform(action: "saved" | "loaded" | "removed") {
     setConfirmDelete(false);
@@ -70,12 +74,21 @@ export function DiagramPanel({ t }: { t: Messages }) {
           </>
         ) : (
           <>
-            <button type="button" className="button" disabled={!selected} onClick={() => perform("loaded")}>{text.load}</button>
+            <button
+              type="button"
+              className="button"
+              disabled={!diagram || !!needsLevel}
+              onClick={() => perform("loaded")}
+            >
+              {text.load}
+            </button>
             <button type="button" className="button" disabled={!selected} onClick={() => setConfirmDelete(true)}>{text.remove}</button>
           </>
         )}
       </div>
-      <p role="status">{status && text[status]}</p>
+      <p role="status">
+        {needsLevel && !saveError ? t.player.requires(t.player[needsLevel]) : status && text[status]}
+      </p>
     </section>
   );
 }

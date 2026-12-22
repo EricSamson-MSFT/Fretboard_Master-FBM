@@ -8,14 +8,18 @@ import { Fretboard } from "./Fretboard";
 describe("Fretboard", () => {
   afterEach(cleanup);
 
-  it.each([
+  const inlayCases = [
+    { instrument: { ...INSTRUMENT_PRESETS[2], fretCount: 21 }, showNotes: true },
     { instrument: INSTRUMENT_PRESETS[0], showNotes: true },
-    { instrument: INSTRUMENT_PRESETS[3], showNotes: false },
-  ])("places inlays between frets and clear of notes on $instrument.name", ({ instrument, showNotes }) => {
+    { instrument: { ...INSTRUMENT_PRESETS[3], fretCount: 36 }, showNotes: false },
+  ].flatMap(test => [false, true].map(leftHanded => ({ ...test, leftHanded })));
+
+  it.each(inlayCases)("repeats inlays up to fret $instrument.fretCount (left-handed: $leftHanded)", ({ instrument, showNotes, leftHanded }) => {
     const { container } = render(
       <Fretboard
         t={messages.en}
         instrument={instrument}
+        leftHanded={leftHanded}
         appearance={instrument.appearance}
         showNotes={showNotes}
         selectedPosition={null}
@@ -28,20 +32,23 @@ describe("Fretboard", () => {
       .filter((line) => line.getAttribute("x1") === line.getAttribute("x2"))
       .map((line) => Number(line.getAttribute("x1")));
     const notes = container.querySelectorAll(".position-marker");
-    const frets = [3, 5, 7, 9, 12, 12];
+    const frets = [3, 5, 7, 9, 12, 12, 15, 17, 19, 21, 24, 24, 27, 29, 31, 33, 36, 36]
+      .filter(fret => fret <= instrument.fretCount);
     expect(dots).toHaveLength(frets.length);
     dots.forEach((dot, index) => {
       const fret = frets[index];
       const x = Number(dot.getAttribute("cx"));
       const y = Number(dot.getAttribute("cy"));
       expect(x).toBeCloseTo((wires[fret - 1] + wires[fret]) / 2);
+      if (frets[index - 1] === fret) {
+        expect(Number(dots[index - 1].getAttribute("cy"))).toBeLessThan(y);
+      }
       const clearance = Math.min(...Array.from(notes, (note) =>
         Math.hypot(Number(note.getAttribute("cx")) - x, Number(note.getAttribute("cy")) - y)
           - Number(note.getAttribute("r")),
       ));
       expect(clearance).toBeGreaterThan(Number(dot.getAttribute("r")));
     });
-    expect(Number(dots[4].getAttribute("cy"))).toBeLessThan(Number(dots[5].getAttribute("cy")));
   });
 
   it("keeps the nut narrower than the last fret and the notes centered on each string", () => {

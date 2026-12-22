@@ -8,9 +8,20 @@ Download the **setup.exe** or **.msi** installer from [GitHub Releases](https://
 
 ## Using Fretboard Master
 
-Choose a guitar or bass preset, or save a custom instrument with your own tuning. Select a position on the fretboard to see its pitch, string, fret, and MIDI number.
+Choose a guitar or bass preset, or open **Custom instrument**. Choose **Instrument type** and **Strings** before editing pitches. Standard pitches are filled in from low to high, including octaves:
 
-The neck is narrower at the nut and widens toward the higher frets. Its height follows the string count, with slightly wider spacing on bass presets. Single inlays at frets 3, 5, 7, and 9 and a double inlay at fret 12 remain visible when note names are hidden.
+| Instrument | Open strings |
+| --- | --- |
+| 4-string bass | E1 A1 D2 G2 |
+| 5-string bass | B0 E1 A1 D2 G2 |
+| 6-string bass | B0 E1 A1 D2 G2 C3 |
+| 6-string guitar | E2 A2 D3 G3 B3 E4 |
+
+Seven- and eight-string guitars add a low B1 or F#1 and B1. Edit any pitch before saving, or choose **Other** for manual tuning. Select a fretboard position to inspect its pitch, string, fret, and MIDI number.
+
+**Tuning** switches between compatible presets, including Standard and Drop D for four-string bass and six-string guitar. On a custom instrument this keeps the name, fret count and finish. **Saved tuning** restores manually entered pitches when they differ from the presets. Older custom instruments keep their original pitches and offer presets by string count, labeled with the instrument name. When no alternative is available, the toolbar displays the open pitches instead of a disabled menu.
+
+The neck is narrower at the nut and widens toward the higher frets. Its height follows the string count, with slightly wider spacing on bass presets. Inlays repeat every 12 frets: single dots at 3, 5, 7, 9, then 15, 17, 19, 21, and so on, with double dots at 12, 24, and 36. They remain visible when note names are hidden.
 
 Choose **Settings → Language** in the header to switch between English (default), Français, Español, Deutsch, and Italiano. The change takes effect immediately and is saved locally. All translations work offline. Custom instrument names and note spelling stay unchanged.
 
@@ -18,9 +29,23 @@ Choose **Settings → Language** in the header to switch between English (defaul
 
 Select **About** next to the app name to see the version, author (Erix), [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) information, and disclaimer.
 
+### Player level
+
+Choose **Settings → Player level** at any time. New players start in **Beginner**. If you already have saved FBM settings from before this feature, you start in **Advanced** so you keep the full workspace.
+
+| Level | Scales | Chords and practice |
+| --- | --- | --- |
+| Beginner | Major, its relative natural minor, and major and minor pentatonic | Major and minor triads in root position, ascending arpeggios, and a **Try this** prompt that follows the notes you select |
+| Intermediate | All major modes and pentatonic rotations, plus major and minor blues | All four triads, major, dominant, minor and half-diminished sevenths, scale-derived chords, inversions, filters and both arpeggio directions |
+| Advanced | All 11 families, including harmonic minor, jazz melodic minor, whole tone, diminished and chromatic | All 12 chord types and the complete set of controls |
+
+Start in Beginner by selecting a gold root on the neck. The prompt suggests the next note of the active scale or chord. To try A natural minor, select C as the parent tonality, Major as the family, and A Natural minor as the mode.
+
+Each level remembers its own scale and chord choices. Instruments, tunings, notation, handedness, languages and themes remain available at every level. Saved diagrams are never rewritten when you change levels. If a diagram needs additional controls, the library shows the minimum level required to load it.
+
 ### Scales and relative modes
 
-**Show scale** starts with C major. Turn it off to return to the full fretboard with optional note names. The **Tuning** control switches between Standard and Drop D for guitar and four-string bass. Other presets and custom instruments use their saved tuning.
+**Show scale** starts with C major. Turn it off to return to the full fretboard with optional note names. The following example uses Intermediate or Advanced.
 
 1. Choose **Tonality** and **Scale family** to set the parent scale. For example, select G and Major.
 2. Choose **Mode → A Dorian**. The parent notes stay the same, but the gold root moves to A. The notes are now A B C D E F# G, with intervals 1 2 b3 4 5 6 b7. To play D Dorian, choose C major as the parent.
@@ -34,9 +59,9 @@ Scale settings are saved locally. Changing the tonality or scale family starts o
 
 ### Chords and arpeggios
 
-Choose **View → Chords & arpeggios**. There are two ways to build a chord:
+Choose **View → Chords & arpeggios**. Beginner offers direct chord selection. Intermediate and Advanced offer two ways to build a chord:
 
-- **Root and quality**: choose the root and one of four triads or eight seventh chords.
+- **Root and quality**: choose the root and one of the triads or seventh chords available at your level.
 - **Current scale**: choose a seven-note family and mode in **Scales** first. Then choose a scale degree and either a triad or a seventh chord. FBM stacks thirds using the full mode, even if you hid some notes in the scale view. For example, degree II of C Ionian gives Dm or Dm7.
 
 **Inversion** changes the bass without changing the root. For example, Cmaj7/E has E in the bass. Gold marks the root, and teal marks the inversion's bass pitch class. Uncheck chord tones to study a subset. If you hide the bass, the first remaining tone becomes the bass. At least one tone must remain.

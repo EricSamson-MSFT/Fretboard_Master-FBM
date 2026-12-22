@@ -1,6 +1,10 @@
 import type { FretboardAppearance, InstrumentConfiguration, InstrumentString } from "./models";
 import { pitchNameToMidi } from "./pitch";
 
+// "custom" is also the stored kind of instruments created before type selection.
+export const instrumentKinds = ["guitar", "bass", "custom"] as const;
+type InstrumentKind = InstrumentConfiguration["kind"];
+
 function strings(names: string[]): InstrumentString[] {
   return names.map((openPitchName, index) => ({
     id: `string-${index + 1}`,
@@ -67,6 +71,34 @@ export const INSTRUMENT_PRESETS: InstrumentConfiguration[] = [
   },
 ];
 
+export function presetTunings(kind: InstrumentKind, count: number) {
+  return INSTRUMENT_PRESETS.filter(preset =>
+    preset.strings.length === count && (kind === "custom" || preset.kind === kind));
+}
+
+export function standardPitches(kind: InstrumentKind, count: number): string[] | undefined {
+  if (kind === "custom") return undefined;
+  const extendedGuitar = kind === "guitar" && (count === 7 || count === 8);
+  const standard = presetTunings(kind, extendedGuitar ? 6 : count).find(preset => preset.id.endsWith("-standard"));
+  if (!standard) return undefined;
+  const pitches = standard.strings.map(string => string.openPitchName);
+  if (!extendedGuitar) return pitches;
+  return count === 7 ? ["B1", ...pitches] : ["F#1", "B1", ...pitches];
+}
+
+export function matchingTuning(instrument: InstrumentConfiguration) {
+  return presetTunings(instrument.kind, instrument.strings.length).find(preset =>
+    preset.strings.every((string, i) => string.openPitchName === instrument.strings[i].openPitchName));
+}
+
+export function applyTuning(instrument: InstrumentConfiguration, tuning: InstrumentConfiguration) {
+  if (instrument.id === tuning.id) return tuning;
+  if (!presetTunings(instrument.kind, instrument.strings.length).some(preset => preset.id === tuning.id)) {
+    throw new RangeError("Tuning does not match the instrument type and string count.");
+  }
+  return instrument.isPreset ? tuning : { ...instrument, strings: tuning.strings };
+}
+
 export interface InstrumentValidationResult {
   valid: boolean;
   errors: string[];
@@ -118,11 +150,12 @@ export function createCustomInstrument(
   stringNames: string[],
   fretCount: number,
   appearance: FretboardAppearance,
+  kind: InstrumentKind = "custom",
 ): InstrumentConfiguration {
   const instrument: InstrumentConfiguration = {
     id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: name.trim(),
-    kind: "custom",
+    kind,
     strings: strings(stringNames),
     fretCount,
     appearance,

@@ -8,10 +8,11 @@ import { InstrumentEditor } from "./components/InstrumentEditor";
 import { ScalePanel } from "./components/ScalePanel";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { buildChord, chordFromScale, voiceChord } from "./domain/chords";
-import { INSTRUMENT_PRESETS } from "./domain/instruments";
+import { INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "./domain/instruments";
+import { playerLevels } from "./domain/playerLevels";
 import { formatPitch } from "./domain/pitch";
 import { buildScale, describePitch } from "./domain/scales";
-import { instrumentName, languageNames, messages, resolveLanguage } from "./i18n";
+import { instrumentName, languageNames, messages, resolveLanguage, tuningName } from "./i18n";
 import { useAppStore } from "./state/appStore";
 
 export default function App() {
@@ -25,12 +26,15 @@ export default function App() {
     language: savedLanguage,
     leftHanded,
     degreeDisplay,
+    playerLevel,
+    setPlayerLevel,
     scale: preferences,
     setScale,
     chord: chordSettings,
     setChord,
     selectedPosition,
     selectInstrument,
+    selectTuning,
     saveCustomInstrument,
     setAppearance,
     setShowNotes,
@@ -50,10 +54,10 @@ export default function App() {
   }, [language, theme]);
 
   const allInstruments = [...INSTRUMENT_PRESETS, ...customInstruments];
-  const tunings = selectedInstrument.isPreset
-    ? INSTRUMENT_PRESETS.filter((item) =>
-        item.kind === selectedInstrument.kind && item.strings.length === selectedInstrument.strings.length)
-    : [selectedInstrument];
+  const savedInstrument = customInstruments.find(item => item.id === selectedInstrument.id);
+  const tunings = presetTunings(selectedInstrument.kind, selectedInstrument.strings.length);
+  if (savedInstrument && !matchingTuning(savedInstrument)) tunings.unshift(savedInstrument);
+  const tuningId = matchingTuning(selectedInstrument)?.id ?? selectedInstrument.id;
   const { enabled, parent, familyId, modeIndex } = preferences;
   const scale = useMemo(() => buildScale(parent, familyId, modeIndex), [parent, familyId, modeIndex]);
   const chord = !chordSettings.enabled ? null : chordSettings.source === "scale"
@@ -67,6 +71,12 @@ export default function App() {
   const overlay = chord ? chordSettings : preferences;
   const selected = selectedPosition && describePitch(selectedPosition.pitch, degrees);
   const degreeName = chord ? t.chords.tone : t.theory.degree;
+  const beginner = playerLevel === "beginner";
+  const practiceNotes = beginner ? degrees : undefined;
+  const selectedIndex = practiceNotes && selected?.degree ? practiceNotes.indexOf(selected.degree) : -1;
+  const nextTone = practiceNotes?.[(selectedIndex + 1) % practiceNotes.length];
+  const target = nextTone && (degreeDisplay === "notes"
+    ? nextTone.note.name : `${nextTone.note.name} (${nextTone.interval.displayLabel})`);
   const selectedRole = selected?.degree && (selected.degree.number === 1
     ? (chord ? t.chords.root : t.theory.root)
     : selected.degree.number === voicing?.bass.number ? t.chords.bass : `${degreeName} ${selected.degree.number}`);
@@ -93,6 +103,16 @@ export default function App() {
         </div>
         <fieldset className="settings">
           <legend className="eyebrow">{t.settings}</legend>
+          <label htmlFor="player-level">
+            {t.player.label}
+            <select
+              id="player-level"
+              value={playerLevel}
+              onChange={event => setPlayerLevel(playerLevels[event.currentTarget.selectedIndex])}
+            >
+              {playerLevels.map(level => <option key={level} value={level}>{t.player[level]}</option>)}
+            </select>
+          </label>
           <label htmlFor="language">
             {t.language}
             <select id="language" value={language} onChange={(event) => setLanguage(resolveLanguage(event.target.value))}>
@@ -162,20 +182,25 @@ export default function App() {
             </select>
           </label>
 
-          <label>
-            <span>{t.tuning}</span>
-            <select
-              value={selectedInstrument.id}
-              disabled={tunings.length === 1}
-              onChange={(event) => selectInstrument(tunings[event.currentTarget.selectedIndex])}
-            >
-              {tunings.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {!item.isPreset ? t.custom : item.id.endsWith("-drop-d") ? "Drop D" : t.theory.standard}
-                </option>
-              ))}
-            </select>
-          </label>
+          {tunings.length > 1 ? (
+            <label htmlFor="tuning">
+              <span>{t.tuning}</span>
+              <select
+                id="tuning"
+                value={tuningId}
+                onChange={event => selectTuning(tunings[event.currentTarget.selectedIndex])}
+              >
+                {tunings.map(item => (
+                  <option key={item.id} value={item.id}>{tuningName(item, selectedInstrument.kind, t)}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="fixed-tuning">
+              <span>{t.tuning}</span>
+              <strong>{selectedInstrument.strings.map(string => string.openPitchName).join(" ")}</strong>
+            </div>
+          )}
 
           <label>
             <span>{t.fretboard}</span>
@@ -214,6 +239,7 @@ export default function App() {
         {chord && voicing ? (
           <ChordPanel
             t={t}
+            level={playerLevel}
             scale={scale}
             chord={chord}
             voicing={voicing}
@@ -225,7 +251,10 @@ export default function App() {
             onSelect={setSelectedPosition}
           />
         ) : enabled && (
-          <ScalePanel t={t} scale={scale} preferences={preferences} degreeDisplay={degreeDisplay} onChange={setScale} />
+          <ScalePanel
+            t={t} level={playerLevel} scale={scale} preferences={preferences}
+            degreeDisplay={degreeDisplay} onChange={setScale}
+          />
         )}
         <section className="workspace">
           <Fretboard
@@ -258,11 +287,19 @@ export default function App() {
                   <div><dt>{t.pitch}</dt><dd>{formatPitch(selected.pitch)}</dd></div>
                   <div><dt>{t.string}</dt><dd>{selectedPosition.stringIndex + 1}</dd></div>
                   <div><dt>{t.fret}</dt><dd>{selectedPosition.fret}</dd></div>
-                  <div><dt>MIDI</dt><dd>{selectedPosition.pitch.midi}</dd></div>
+                  {!beginner && <div><dt>MIDI</dt><dd>{selectedPosition.pitch.midi}</dd></div>}
                 </dl>
               </>
-            ) : (
+            ) : !target && (
               <p className="panel-empty">{t.selectPosition}</p>
+            )}
+            {target && (
+              <p className="practice-tip" aria-live="polite">
+                <strong>{t.player.practice}</strong>
+                {selected?.degree
+                  ? t.player.next(selected.degree.note.name, target)
+                  : t.player.find(target)}
+              </p>
             )}
           </aside>
         </section>
@@ -291,15 +328,17 @@ export default function App() {
 
       {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={activeDialog !== null} />}
       {activeDialog === "about" && <AboutDialog t={t} onClose={() => setActiveDialog(null)} />}
-      <InstrumentEditor
-        t={t}
-        open={activeDialog === "editor"}
-        onClose={() => setActiveDialog(null)}
-        onSave={(instrument) => {
-          saveCustomInstrument(instrument);
-          selectInstrument(instrument);
-        }}
-      />
+      {activeDialog === "editor" && (
+        <InstrumentEditor
+          t={t}
+          initialInstrument={selectedInstrument}
+          onClose={() => setActiveDialog(null)}
+          onSave={(instrument) => {
+            saveCustomInstrument(instrument);
+            selectInstrument(instrument);
+          }}
+        />
+      )}
     </div>
   );
 }

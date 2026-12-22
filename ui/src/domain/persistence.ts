@@ -1,5 +1,5 @@
 import type { InstrumentConfiguration } from "./models";
-import { validateInstrument } from "./instruments";
+import { instrumentKinds, validateInstrument } from "./instruments";
 
 export const INSTRUMENTS_STORAGE_KEY = "fbm.instruments.v1";
 
@@ -12,7 +12,7 @@ export function loadCustomInstruments(storage: Pick<Storage, "getItem">): Instru
     return value.filter((item): item is InstrumentConfiguration => {
       if (!item || typeof item !== "object") return false;
       const instrument = item as InstrumentConfiguration;
-      return !instrument.isPreset && instrument.kind === "custom" && validateInstrument(instrument).valid;
+      return !instrument.isPreset && instrumentKinds.includes(instrument.kind) && validateInstrument(instrument).valid;
     });
   } catch {
     return [];

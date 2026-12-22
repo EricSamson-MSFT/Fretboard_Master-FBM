@@ -88,6 +88,7 @@ it("switches handedness for all instruments without changing the selected note",
 
 it("rotates G major into A Dorian, filters every octave, and inspects open strings", async () => {
   const user = userEvent.setup();
+  useAppStore.getState().setPlayerLevel("intermediate");
   const { container } = render(<App />);
   const board = container.querySelector(".fretboard-svg")!;
   const labels = () => Array.from(board.querySelectorAll(".marker-note"), (node) => node.textContent);
@@ -135,6 +136,7 @@ it("rotates G major into A Dorian, filters every octave, and inspects open strin
 
 it("starts each new tonality on the first mode of the active family", async () => {
   const user = userEvent.setup();
+  useAppStore.getState().setPlayerLevel("advanced");
   render(<App />);
   const tonality = screen.getByLabelText("Tonality");
   const mode = screen.getByLabelText("Mode");
@@ -153,6 +155,7 @@ it("starts each new tonality on the first mode of the active family", async () =
 
 it("respells a selection without moving it and clears stale filters on family changes", async () => {
   const user = userEvent.setup();
+  useAppStore.getState().setPlayerLevel("intermediate");
   render(<App />);
   const tonality = screen.getByLabelText("Tonality");
   const mode = screen.getByLabelText("Mode");
@@ -186,6 +189,77 @@ it("applies the same scale to Drop D bass, including the open and last frets", a
   expect(screen.getByRole("button", { name: "String 1, fret 24, D3" })).toHaveClass("root");
 });
 
+it("uses the type and count for tuning defaults and keeps manual pitch edits", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "Custom instrument" }));
+  const editor = within(screen.getByRole("dialog"));
+  const type = editor.getByLabelText("Instrument type");
+  const count = editor.getByLabelText("Strings");
+  const values = () => editor.getAllByRole<HTMLInputElement>("textbox", { name: /^String \d+$/ }).map(input => input.value);
+  expect(type).toHaveDisplayValue("Guitar");
+  expect(values()).toEqual(["E2", "A2", "D3", "G3", "B3", "E4"]);
+  await user.selectOptions(type, "Bass");
+  expect(values()).toEqual(["B0", "E1", "A1", "D2", "G2", "C3"]);
+  await user.clear(count);
+  await user.type(count, "5");
+  expect(values()).toEqual(["B0", "E1", "A1", "D2", "G2"]);
+  await user.clear(count);
+  await user.type(count, "4");
+  expect(values()).toEqual(["E1", "A1", "D2", "G2"]);
+  await user.clear(editor.getByLabelText("String 1"));
+  await user.type(editor.getByLabelText("String 1"), "Eb1");
+  await user.clear(editor.getByLabelText("Frets"));
+  await user.type(editor.getByLabelText("Frets"), "21");
+  await user.click(editor.getByText("Save instrument"));
+  expect(useAppStore.getState().selectedInstrument).toMatchObject({ kind: "bass", isPreset: false, fretCount: 21 });
+  expect(useAppStore.getState().customInstruments[0].strings[0]).toMatchObject({ openPitchName: "Eb1", openMidi: 27 });
+});
+
+it("retunes a custom bass and its diagrams without replacing the saved instrument", async () => {
+  const user = userEvent.setup();
+  const bass = createCustomInstrument("My 21-fret bass", ["Eb1", "A1", "D2", "G2"], 21, "black", "bass");
+  useAppStore.getState().saveCustomInstrument(bass);
+  useAppStore.getState().selectInstrument(bass);
+  render(<App />);
+  const tuning = screen.getByRole("combobox", { name: "Tuning" });
+  expect(tuning).toHaveDisplayValue("Saved tuning");
+  await user.selectOptions(screen.getByLabelText("Fretboard"), "beige");
+  await user.selectOptions(tuning, "Standard");
+  expect(screen.getByRole("button", { name: "String 1, fret 0, E1" })).toBeVisible();
+  await user.selectOptions(tuning, "Drop D");
+  expect(screen.getByRole("heading", { name: bass.name })).toBeVisible();
+  expect(screen.getByLabelText("Fretboard")).toHaveValue("beige");
+  expect(screen.getByRole("button", { name: "String 1, fret 21, B2" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "String 1, fret 0, D1" }));
+  await user.type(screen.getByLabelText("Diagram name"), "Drop D example");
+  await user.click(screen.getByText("Save diagram"));
+  await restartApp();
+  const restored = screen.getByRole("combobox", { name: "Tuning" });
+  expect(restored).toHaveDisplayValue("Drop D");
+  await user.selectOptions(restored, "Saved tuning");
+  expect(useAppStore.getState().selectedInstrument).toEqual(bass);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Saved diagrams" }), "Drop D example");
+  await user.click(screen.getByText("Load"));
+  expect(restored).toHaveDisplayValue("Drop D");
+  expect(screen.getByRole("button", { name: "String 1, fret 0, D1" })).toHaveClass("selected");
+  expect(useAppStore.getState().customInstruments).toEqual([bass]);
+});
+
+it("offers compatible presets for an older untyped instrument without guessing its tuning", async () => {
+  const user = userEvent.setup();
+  const original = createCustomInstrument("Legacy", ["E2", "A2", "D3", "G3"], 21, "natural");
+  useAppStore.getState().saveCustomInstrument(original);
+  useAppStore.getState().selectInstrument(original);
+  render(<App />);
+  const tuning = screen.getByRole("combobox", { name: "Tuning" });
+  expect(tuning).toHaveDisplayValue("Saved tuning");
+  await user.selectOptions(tuning, "Drop D 4-String Bass");
+  expect(useAppStore.getState().selectedInstrument.strings[0].openPitchName).toBe("D1");
+  await user.selectOptions(tuning, "Saved tuning");
+  expect(useAppStore.getState().selectedInstrument).toEqual(original);
+});
+
 it("keeps a previous markers-only choice separate from the new global interval default", async () => {
   const key = useAppStore.persist.getOptions().name;
   if (!key) throw new Error("Missing preferences storage key");
@@ -193,6 +267,7 @@ it("keeps a previous markers-only choice separate from the new global interval d
   localStorage.setItem(key, JSON.stringify({ state: { scale }, version: 0 }));
   await useAppStore.persist.rehydrate();
   render(<App />);
+  expect(screen.getByLabelText("Player level")).toHaveDisplayValue("Advanced");
   expect(screen.getByLabelText("Markers only")).toBeChecked();
   expect(screen.getByRole("combobox", { name: "Scale degrees" })).toHaveValue("intervals");
   expect(screen.getByRole("checkbox", { name: "Degree 3: b3" })).not.toBeChecked();
@@ -210,7 +285,129 @@ async function restartApp() {
   render(<App />);
 }
 
+it("starts new players with a guided scale and keeps natural minor relative to the parent", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const settings = within(screen.getByRole("group", { name: "Settings" }));
+  expect(settings.getByLabelText("Player level")).toHaveDisplayValue("Beginner");
+  const family = screen.getByLabelText("Scale family");
+  expect(within(family).queryByRole("option", { name: "Minor blues" })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Markers only")).not.toBeInTheDocument();
+  expect(screen.queryByText("Clear")).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("Mode"), "A Natural minor");
+  expect(screen.getByText(/Find A \(1\) on the neck/)).toBeVisible();
+  const root = screen.getByRole("button", { name: "String 2, fret 0, A2" });
+  expect(root).toHaveClass("root");
+  await user.click(root);
+  expect(screen.getByText(/You found A.*find B \(2\) next/)).toBeVisible();
+  await user.selectOptions(family, "minor pentatonic");
+  expect(screen.queryByLabelText("Mode")).not.toBeInTheDocument();
+  expect(screen.getByText("C Minor pentatonic")).toBeVisible();
+  await user.selectOptions(screen.getByLabelText("View"), "chords");
+  expect(within(screen.getByLabelText("Chord quality")).getAllByRole("option")).toHaveLength(2);
+  expect(screen.queryByLabelText("Build from")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Inversion")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Arpeggio" })).not.toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Arpeggio" })).toBeVisible();
+});
+
+it("limits intermediate choices and restores advanced work after switching levels and restarting", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const level = screen.getByLabelText("Player level");
+  const view = screen.getByLabelText("View");
+  await user.selectOptions(level, "advanced");
+  await user.selectOptions(screen.getByLabelText("Scale family"), "harmonic minor");
+  await user.selectOptions(screen.getByLabelText("Mode"), "4");
+  await user.selectOptions(view, "chords");
+  await user.selectOptions(screen.getByLabelText("Chord quality"), "dim7");
+  await user.selectOptions(screen.getByLabelText("Inversion"), "3");
+  await user.click(screen.getByLabelText("Markers only"));
+  await user.selectOptions(level, "intermediate");
+  const quality = screen.getByLabelText("Chord quality");
+  expect(quality).toHaveValue("dim");
+  expect(screen.getByLabelText("Inversion")).toHaveValue("0");
+  expect(screen.getByLabelText("Markers only")).not.toBeChecked();
+  expect(within(quality).queryByRole("option", { name: /dim7/ })).not.toBeInTheDocument();
+  await user.selectOptions(quality, "m7b5");
+  expect(screen.getByText("Cm7b5 · Half-diminished")).toBeVisible();
+  await user.selectOptions(view, "scales");
+  expect(screen.getByLabelText("Mode")).toHaveDisplayValue("C Ionian");
+  const family = screen.getByLabelText("Scale family");
+  expect(within(family).queryByRole("option", { name: "Harmonic minor" })).not.toBeInTheDocument();
+  await user.selectOptions(family, "minor blues");
+  await user.selectOptions(level, "beginner");
+  await restartApp();
+  expect(screen.getByLabelText("Player level")).toHaveValue("beginner");
+  await user.selectOptions(screen.getByLabelText("Player level"), "advanced");
+  expect(screen.getByLabelText("Mode")).toHaveDisplayValue("G Phrygian dominant");
+  await user.selectOptions(screen.getByLabelText("View"), "chords");
+  expect(screen.getByLabelText("Chord quality")).toHaveValue("dim7");
+  expect(screen.getByLabelText("Inversion")).toHaveValue("3");
+  expect(screen.getByLabelText("Markers only")).toBeChecked();
+});
+
+it("keeps the scale chord but adapts the remembered direct quality for Intermediate", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const level = screen.getByLabelText("Player level");
+  await user.selectOptions(level, "advanced");
+  await user.selectOptions(screen.getByLabelText("View"), "chords");
+  await user.selectOptions(screen.getByLabelText("Chord quality"), "dim7");
+  const source = screen.getByLabelText("Build from");
+  await user.selectOptions(source, "scale");
+  await user.selectOptions(screen.getByLabelText("Degree"), "2");
+  await user.selectOptions(level, "intermediate");
+  expect(screen.getByLabelText("Degree")).toHaveValue("2");
+  await user.selectOptions(source, "direct");
+  expect(screen.getByLabelText("Chord quality")).toHaveValue("dim");
+  expect(screen.getByText("Cdim · Diminished")).toBeVisible();
+});
+
+it("keeps the sounding root when simplifying a returning player's scale-derived seventh", async () => {
+  const initial = useAppStore.getInitialState();
+  const state = {
+    scale: { ...initial.scale, parent: "C#" },
+    chord: { ...initial.chord, enabled: true, source: "scale", scaleDegree: 3, size: 4, inversion: 2 },
+  };
+  const key = useAppStore.persist.getOptions().name;
+  if (!key) throw new Error("Missing preferences storage key");
+  localStorage.setItem(key, JSON.stringify({ version: 0, state }));
+  await useAppStore.persist.rehydrate();
+  render(<App />);
+  const level = screen.getByLabelText("Player level");
+  expect(level).toHaveValue("advanced");
+  expect(screen.getByLabelText("Degree")).toHaveDisplayValue("3 · E#m7");
+  await userEvent.selectOptions(level, "beginner");
+  expect(screen.getByLabelText("Root")).toHaveValue("F");
+  expect(screen.getByLabelText("Chord quality")).toHaveValue("m");
+  expect(screen.queryByLabelText("Inversion")).not.toBeInTheDocument();
+  await userEvent.selectOptions(level, "advanced");
+  expect(screen.getByLabelText("Degree")).toHaveDisplayValue("3 · E#m7");
+  expect(screen.getByLabelText("Inversion")).toHaveValue("2");
+});
+
+it("keeps incompatible diagrams intact and explains how to open them", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const level = screen.getByLabelText("Player level");
+  await user.selectOptions(level, "advanced");
+  await user.selectOptions(screen.getByLabelText("Scale family"), "melodic minor");
+  await user.type(screen.getByLabelText("Diagram name"), "Jazz");
+  await user.click(screen.getByText("Save diagram"));
+  await user.selectOptions(level, "beginner");
+  expect(screen.getByText("Load")).toBeDisabled();
+  expect(screen.getByRole("status")).toHaveTextContent("Advanced");
+  expect(() => useAppStore.getState().loadDiagram("Jazz")).toThrow(/higher player level/);
+  await user.selectOptions(level, "advanced");
+  await user.selectOptions(screen.getByLabelText("Scale family"), "major");
+  await user.click(screen.getByText("Load"));
+  expect(screen.getByLabelText("Scale family")).toHaveValue("melodic minor");
+  expect(level).toHaveValue("advanced");
+});
+
 it("restores language, handedness and degree notation without changing a custom instrument", async () => {
+  useAppStore.getState().setPlayerLevel("advanced");
   const custom = createCustomInstrument("My Jazz Bass", ["E1", "A1", "D2", "G2"], 20, "black");
   useAppStore.getState().saveCustomInstrument(custom);
   useAppStore.getState().selectInstrument(custom);
@@ -235,6 +432,7 @@ it("restores language, handedness and degree notation without changing a custom 
 
 it("keeps the harmonic root while inverting, filtering and stepping through a direct chord", async () => {
   const user = userEvent.setup();
+  useAppStore.getState().setPlayerLevel("intermediate");
   const { container } = render(<App />);
   await user.selectOptions(screen.getByLabelText("View"), "chords");
   await user.selectOptions(screen.getByLabelText("Chord quality"), "maj7");
@@ -262,6 +460,7 @@ it("keeps the harmonic root while inverting, filtering and stepping through a di
 
 it("harmonizes the active mode independently of scale filters and guards non-heptatonic families", async () => {
   const user = userEvent.setup();
+  useAppStore.getState().setPlayerLevel("intermediate");
   render(<App />);
   const view = screen.getByLabelText("View");
   await user.selectOptions(screen.getByLabelText("Mode"), "D Dorian");
@@ -282,6 +481,7 @@ it("harmonizes the active mode independently of scale filters and guards non-hep
 
 it("recalls a custom-instrument chord diagram after restart without changing global preferences", async () => {
   const user = userEvent.setup();
+  useAppStore.getState().setPlayerLevel("intermediate");
   const custom = createCustomInstrument("My bass", ["D1", "A1", "D2", "G2"], 20, "black");
   useAppStore.getState().saveCustomInstrument(custom);
   useAppStore.getState().selectInstrument(custom);

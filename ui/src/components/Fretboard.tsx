@@ -101,12 +101,16 @@ export function Fretboard({
         />
 
         <g className="inlays" fill={palette.inlay} aria-hidden="true" pointerEvents="none">
-          {[3, 5, 7, 9].map((fret) => (
-            <circle key={fret} cx={displayX(fretCenter(fret))} cy={stringY(centerGap, fretCenter(fret))} r={inlayRadius} />
-          ))}
-          {[stringCount - 1 - outerGap, outerGap].map((gap) => (
-            <circle key={gap} cx={displayX(fretCenter(12))} cy={stringY(gap, fretCenter(12))} r={inlayRadius} />
-          ))}
+          {Array.from({ length: instrument.fretCount }, (_, index) => {
+            const fret = index + 1;
+            const offset = fret % 12;
+            if (offset !== 0 && ![3, 5, 7, 9].includes(offset)) return null;
+            const x = fretCenter(fret);
+            const gaps = offset === 0 ? [stringCount - 1 - outerGap, outerGap] : [centerGap];
+            return gaps.map(gap => (
+              <circle key={`${fret}-${gap}`} cx={displayX(x)} cy={stringY(gap, x)} r={inlayRadius} />
+            ));
+          })}
         </g>
 
         {Array.from({ length: instrument.fretCount + 1 }, (_, fret) => {
