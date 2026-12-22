@@ -1,0 +1,81 @@
+import { useState, type FormEvent } from "react";
+import type { Messages } from "../i18n";
+import { useAppStore } from "../state/appStore";
+
+export function DiagramPanel({ t }: { t: Messages }) {
+  const { diagrams, saveDiagram, loadDiagram, deleteDiagram } = useAppStore();
+  const [name, setName] = useState("");
+  const [selected, setSelected] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [status, setStatus] = useState<"saved" | "loaded" | "removed" | "duplicate" | "required" | "failed" | null>(null);
+  const text = t.diagrams;
+
+  function perform(action: "saved" | "loaded" | "removed") {
+    setConfirmDelete(false);
+    try {
+      if (action === "saved") {
+        const title = name.trim();
+        if (!title) return setStatus("required");
+        if (diagrams.some(item => item.name === title)) return setStatus("duplicate");
+        saveDiagram(title);
+        setSelected(title);
+        setName("");
+      } else if (action === "loaded") {
+        loadDiagram(selected);
+      } else {
+        deleteDiagram(selected);
+        setSelected("");
+      }
+      setStatus(action);
+    } catch (error) {
+      console.error(text.failed, error);
+      setStatus("failed");
+    }
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    perform("saved");
+  }
+
+  return (
+    <section className="diagram-panel" aria-label={text.title}>
+      <form onSubmit={save}>
+        <label>
+          {text.name}
+          <input value={name} maxLength={80} onChange={e => { setName(e.currentTarget.value); setStatus(null); }} />
+        </label>
+        <button className="button primary" type="submit">{text.save}</button>
+      </form>
+      <div className="diagram-library">
+        <label>
+          {text.title}
+          <select
+            value={selected}
+            disabled={!diagrams.length}
+            onChange={e => {
+              setSelected(e.currentTarget.value);
+              setConfirmDelete(false);
+              setStatus(null);
+            }}
+          >
+            <option value="">{diagrams.length ? text.choose : text.empty}</option>
+            {diagrams.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </select>
+        </label>
+        {confirmDelete ? (
+          <>
+            <button type="button" className="button" onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
+            <button type="button" className="button" onClick={() => perform("removed")}>{text.confirm}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="button" disabled={!selected} onClick={() => perform("loaded")}>{text.load}</button>
+            <button type="button" className="button" disabled={!selected} onClick={() => setConfirmDelete(true)}>{text.remove}</button>
+          </>
+        )}
+      </div>
+      <p role="status">{status && text[status]}</p>
+    </section>
+  );
+}

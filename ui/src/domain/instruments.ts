@@ -56,6 +56,15 @@ export const INSTRUMENT_PRESETS: InstrumentConfiguration[] = [
     appearance: "dark-brown",
     isPreset: true,
   },
+  {
+    id: "bass-4-drop-d",
+    name: "Drop D 4-String Bass",
+    kind: "bass",
+    strings: strings(["D1", "A1", "D2", "G2"]),
+    fretCount: 24,
+    appearance: "dark-brown",
+    isPreset: true,
+  },
 ];
 
 export interface InstrumentValidationResult {

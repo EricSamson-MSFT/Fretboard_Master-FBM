@@ -1,4 +1,4 @@
-export type Accidentals = "" | "#" | "b" | "##" | "bb";
+export type Accidentals = "" | "#" | "b" | "##" | "bb" | "bbb";
 
 export interface PitchClass {
   name: string;

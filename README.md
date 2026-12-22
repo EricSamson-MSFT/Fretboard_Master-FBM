@@ -16,6 +16,37 @@ Choose **Settings → Language** in the header to switch between English (defaul
 
 **Settings → Handedness** defaults to **Right-handed**. Choose **Left-handed** to put the nut and open strings on the right, with fret numbers increasing to the left. The high string stays on top. This preference is saved locally for all instruments and does not change their tunings.
 
+Select **About** next to the app name to see the version, author (Erix), [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) information, and disclaimer.
+
+### Scales and relative modes
+
+**Show scale** starts with C major. Turn it off to return to the full fretboard with optional note names. The **Tuning** control switches between Standard and Drop D for guitar and four-string bass. Other presets and custom instruments use their saved tuning.
+
+1. Choose **Tonality** and **Scale family** to set the parent scale. For example, select G and Major.
+2. Choose **Mode → A Dorian**. The parent notes stay the same, but the gold root moves to A. The notes are now A B C D E F# G, with intervals 1 2 b3 4 5 6 b7. To play D Dorian, choose C major as the parent.
+3. **Settings → Scale degrees** switches both the degree checkboxes and fretboard between **Intervals** (default) and **Notes**. This choice applies across instruments and scales. **Markers only** hides the fretboard labels without changing the checkboxes or your preferred notation.
+4. Uncheck a degree to hide it across all strings and octaves, or use **Clear** and select just the degrees you want. **Show all** restores the whole scale.
+5. Select an open string (fret 0) or any fret to inspect the sounding pitch, MIDI number, and scale membership. The tuning labels show the physical open strings; the markers use the scale's spelling.
+
+The catalog includes all seven modes of major, harmonic minor and ascending jazz melodic minor; all five rotations of major and minor pentatonic; major and minor blues; whole tone; both diminished patterns; and chromatic. Scales without additional modes have a fixed mode selector. The key signature belongs to the parent key, so raised minor degrees are not added to the signature. Symmetric and chromatic scales have no assigned key signature.
+
+Scale settings are saved locally. Changing the tonality or scale family starts on the first mode (Ionian for major). All degrees are restored when the mode or family changes. Switching instruments keeps your mode and degree filter.
+
+### Chords and arpeggios
+
+Choose **View → Chords & arpeggios**. There are two ways to build a chord:
+
+- **Root and quality**: choose the root and one of four triads or eight seventh chords.
+- **Current scale**: choose a seven-note family and mode in **Scales** first. Then choose a scale degree and either a triad or a seventh chord. FBM stacks thirds using the full mode, even if you hid some notes in the scale view. For example, degree II of C Ionian gives Dm or Dm7.
+
+**Inversion** changes the bass without changing the root. For example, Cmaj7/E has E in the bass. Gold marks the root, and teal marks the inversion's bass pitch class. Uncheck chord tones to study a subset. If you hide the bass, the first remaining tone becomes the bass. At least one tone must remain.
+
+**Arpeggio** shows the voicing ascending or descending through one octave. Select a pitch to locate all occurrences of that exact pitch on the neck. The inspector selects a lowest-fret match. Unavailable pitches are disabled. This is a visual exercise, not audio playback or a suggested fingering.
+
+### Saved diagrams
+
+Enter a unique **Diagram name** and select **Save diagram**. Choose a saved diagram and **Load** to restore the instrument, neck finish, view, filters, inversion, arpeggio direction and selected position. Language, theme, handedness and degree notation remain your current settings. Diagrams stay on this device. **Delete** requires confirmation.
+
 ## App updates
 
 The packaged desktop app checks GitHub for a newer stable version once at startup. The fretboard works offline and does not wait for the check. **Later** or Escape skips the update until next launch. **Install update** downloads the matching installer, verifies its signature and version, and restarts the app. No GitHub account is needed.

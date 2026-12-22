@@ -6,13 +6,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { messages } from "../i18n";
 import { UpdatePrompt } from "./UpdatePrompt";
 
-// jsdom doesn't implement the native dialog lifecycle.
-HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-HTMLDialogElement.prototype.close = function () {
-  this.open = false;
-  this.dispatchEvent(new Event("close"));
-};
-
 afterEach(() => {
   cleanup();
   clearMocks();

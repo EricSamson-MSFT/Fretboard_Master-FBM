@@ -80,7 +80,7 @@ describe("Fretboard", () => {
       selectedPosition: null, onPositionSelect: vi.fn(),
     };
     const { container, rerender } = render(<Fretboard {...props} />);
-    const width = Number(screen.getByRole("img").getAttribute("viewBox")?.split(" ")[2]);
+    const width = Number(screen.getByRole("group", { name: /interactive fretboard/i }).getAttribute("viewBox")?.split(" ")[2]);
     const points = () => [
       ...container.querySelector("polygon")!.getAttribute("points")!.trim().split(/\s+/).map(pair => pair.split(",").map(Number)),
       ...Array.from(container.querySelectorAll("line"), line => [
@@ -118,7 +118,7 @@ describe("Fretboard", () => {
       />,
     );
 
-    expect(screen.getByRole("img", { name: /standard guitar interactive fretboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /standard guitar interactive fretboard/i })).toBeInTheDocument();
     const high = screen.getByRole("button", { name: "String 6, fret 1, F4" });
     const low = screen.getByRole("button", { name: "String 1, fret 1, F2" });
     const openY = (pitch: string) => Number(screen.getByText(pitch, { selector: "text" }).getAttribute("y"));

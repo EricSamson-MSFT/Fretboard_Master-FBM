@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { FretPosition, InstrumentConfiguration } from "../domain/models";
 import { formatPitch, pitchAtOpenString } from "../domain/pitch";
+import { degreeLabel, describePitch, type DegreeDisplay, type ScaleDegree } from "../domain/scales";
 import { instrumentName, type Messages } from "../i18n";
 
 interface FretboardProps {
@@ -8,6 +9,10 @@ interface FretboardProps {
   leftHanded?: boolean;
   instrument: InstrumentConfiguration;
   appearance: InstrumentConfiguration["appearance"];
+  degrees?: readonly ScaleDegree[];
+  bassDegree?: number;
+  hiddenDegrees?: number[];
+  degreeDisplay?: DegreeDisplay;
   showNotes: boolean;
   selectedPosition: FretPosition | null;
   onPositionSelect: (position: FretPosition) => void;
@@ -25,6 +30,10 @@ export function Fretboard({
   leftHanded = false,
   instrument,
   appearance,
+  degrees,
+  bassDegree,
+  hiddenDegrees = [],
+  degreeDisplay = "intervals",
   showNotes,
   selectedPosition,
   onPositionSelect,
@@ -56,19 +65,28 @@ export function Fretboard({
   const outerGap = Math.round(stringCount / 4) - 0.5;
   const inlayRadius = Math.min(fretWidth * 0.4, nutSpacing / 2 - 11);
   const displayStrings = instrument.strings.map((string, stringIndex) => ({ string, stringIndex })).reverse();
-  const positionRows = displayStrings.flatMap(({ string, stringIndex }) =>
-    Array.from({ length: instrument.fretCount }, (_, column) => {
-      const fret = leftHanded ? instrument.fretCount - column : column + 1;
-      return { stringIndex, fret, pitch: pitchAtOpenString(string.openMidi, fret) };
+  const firstFret = degrees ? 0 : 1;
+  const positions = displayStrings.flatMap(({ string, stringIndex }) =>
+    Array.from({ length: instrument.fretCount + 1 - firstFret }, (_, column) => {
+      const fret = leftHanded ? instrument.fretCount - column : column + firstFret;
+      const position = { stringIndex, fret, pitch: pitchAtOpenString(string.openMidi, fret) };
+      const { degree, pitch } = describePitch(position.pitch, degrees);
+      const visible = !degrees || (degree !== undefined && !hiddenDegrees.includes(degree.number));
+      const text = degree ? degreeLabel(degree, degreeDisplay) : pitch.pitchClass.name;
+      const x = fret === 0 ? 56 : fretCenter(fret);
+      return {
+        position, degree, visible, text, pitch,
+        x: displayX(x), y: stringY(stringIndex, fret === 0 ? left : x),
+      };
     }),
   );
 
   return (
-    <figure className="fretboard-card">
+    <figure className={leftHanded ? "fretboard-card mirrored" : "fretboard-card"}>
       <svg
         className="fretboard-svg"
         viewBox={`0 0 ${width} ${endY + 36}`}
-        role="img"
+        role="group"
         aria-labelledby={`${titleId} ${descriptionId}`}
       >
         <title id={titleId}>{t.boardTitle(instrumentName(instrument, t))}</title>
@@ -119,7 +137,7 @@ export function Fretboard({
             <g key={string.id}>
               <line x1={displayX(left)} y1={y} x2={displayX(right)} y2={stringY(stringIndex, right)} stroke={palette.string} strokeWidth={thickness} />
               {showNotes && (
-                <text x={displayX(34)} y={y + 5} textAnchor="middle" className="open-note">
+                <text x={displayX(degrees ? 20 : 34)} y={y + 5} textAnchor="middle" className="open-note">
                   {string.openPitchName}
                 </text>
               )}
@@ -127,23 +145,30 @@ export function Fretboard({
           );
         })}
 
-        {positionRows.map((position) => {
-          const x = fretCenter(position.fret);
-          const y = stringY(position.stringIndex, x);
+        {positions.map(({ position, degree, visible, pitch, x, y }) => {
           const isSelected =
             selectedPosition?.stringIndex === position.stringIndex &&
             selectedPosition.fret === position.fret;
-          const label = t.position(position.stringIndex + 1, position.fret, formatPitch(position.pitch));
+          const label = t.position(position.stringIndex + 1, position.fret, formatPitch(pitch));
+          const marker = !degrees ? "" : !visible ? "muted" : degree?.number === 1 ? "root"
+            : degree?.number === bassDegree ? "bass" : "member";
+          const samePitch = bassDegree !== undefined && visible && selectedPosition?.pitch.midi === pitch.midi;
+          const toneLabel = bassDegree === undefined ? t.theory.degree : t.chords.tone;
+          const outside = bassDegree === undefined ? t.theory.outside : t.chords.outside;
           return (
             <circle
               key={`${position.stringIndex}-${position.fret}`}
-              cx={displayX(x)}
+              cx={x}
               cy={y}
               r={isSelected ? 13 : 11}
-              className={isSelected ? "position-marker selected" : "position-marker"}
+              className={["position-marker", marker, samePitch && "unison", isSelected && "selected"].filter(Boolean).join(" ")}
               role="button"
               tabIndex={0}
               aria-label={label}
+              aria-pressed={isSelected}
+              aria-description={degrees && (degree
+                ? `${toneLabel} ${degree.number}, ${t.theory.interval} ${degree.interval.displayLabel}`
+                : outside)}
               onClick={() => onPositionSelect(position)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -152,25 +177,24 @@ export function Fretboard({
                 }
               }}
             >
-              {showNotes && <title>{formatPitch(position.pitch)}</title>}
+              {showNotes && visible && <title>{label}</title>}
             </circle>
           );
         })}
 
-        {showNotes && positionRows.map((position) => {
-          const x = fretCenter(position.fret);
-          const y = stringY(position.stringIndex, x);
+        {showNotes && positions.map(({ position, visible, text, x, y }) => {
+          if (!visible) return null;
           return (
             <text
               key={`note-${position.stringIndex}-${position.fret}`}
-              x={displayX(x)}
+              x={x}
               y={y + 4}
               textAnchor="middle"
-              className="marker-note"
+              className={text.length > 2 ? "marker-note compact" : "marker-note"}
               aria-hidden="true"
               pointerEvents="none"
             >
-              {formatPitch(position.pitch).replace(/\d+$/, "")}
+              {text}
             </text>
           );
         })}

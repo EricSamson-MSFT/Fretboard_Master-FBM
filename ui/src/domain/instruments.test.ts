@@ -9,6 +9,7 @@ describe("instrument presets and validation", () => {
       "Standard 4-String Bass",
       "Standard 5-String Bass",
       "Standard 6-String Bass",
+      "Drop D 4-String Bass",
     ]);
   });
 

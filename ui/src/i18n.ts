@@ -1,5 +1,7 @@
 import { defaultValidationMessages } from "./domain/instruments";
 import type { InstrumentConfiguration } from "./domain/models";
+import type { ScaleMode } from "./domain/scales";
+import type { ChordQuality } from "./domain/chords";
 
 export const languageNames = {
   en: "English",
@@ -23,6 +25,53 @@ export function resolveLanguage(value: unknown): Language {
 
 const en = {
   workspace: "Instrument workspace",
+  chords: {
+    view: "View", scales: "Scales", title: "Chords & arpeggios", source: "Build from",
+    direct: "Root and quality", fromScale: "Current scale", root: "Root", quality: "Chord quality", structure: "Structure",
+    triad: "Triad", seventh: "Seventh chord", inversion: "Inversion", bass: "Bass",
+    inversions: ["Root position", "First inversion", "Second inversion", "Third inversion"],
+    tones: "Chord tones", tone: "Chord tone", outside: "Outside the chord",
+    needSeven: "To build chords by degree, choose a seven-note scale in Scales.",
+    arpeggio: "Arpeggio", up: "Ascending", down: "Descending",
+    locate: "Show this pitch on the neck", unavailable: "Not available in this tuning and fret range",
+    types: {
+      M: "Major", m: "Minor", dim: "Diminished", aug: "Augmented",
+      maj7: "Major seventh", "7": "Dominant seventh", m7: "Minor seventh", m7b5: "Half-diminished",
+      dim7: "Diminished seventh", mMaj7: "Minor-major seventh", "maj7#5": "Augmented major seventh", "7#5": "Augmented dominant seventh",
+    } satisfies Record<ChordQuality, string>,
+  },
+  diagrams: {
+    title: "Saved diagrams", name: "Diagram name", save: "Save diagram", load: "Load", remove: "Delete",
+    confirm: "Confirm deletion", choose: "Choose a diagram", empty: "No saved diagrams",
+    saved: "Diagram saved locally.", loaded: "Diagram loaded.", removed: "Diagram deleted.",
+    duplicate: "A diagram with this name already exists.", required: "Enter a diagram name.",
+    failed: "Could not save, load or delete this diagram. Check your local storage.",
+  },
+  theory: {
+    show: "Show scale", tonality: "Tonality", family: "Scale family", mode: "Mode",
+    notes: "Notes", intervals: "Intervals", markers: "Markers only", degrees: "Scale degrees",
+    all: "Show all", none: "Clear", root: "Root", signature: "Key signature", natural: "No sharps or flats",
+    interval: "Interval", degree: "Degree", outside: "Outside the scale", standard: "Standard",
+    names: {
+      major: "Major", ionian: "Ionian", dorian: "Dorian", phrygian: "Phrygian", lydian: "Lydian",
+      mixolydian: "Mixolydian", aeolian: "Aeolian", locrian: "Locrian",
+      "harmonic minor": "Harmonic minor", locrian6: "Locrian ♮6", ionianAugmented: "Ionian #5",
+      dorianSharp4: "Dorian #4", phrygianDominant: "Phrygian dominant", lydianSharp2: "Lydian #2",
+      ultralocrian: "Ultralocrian", "melodic minor": "Melodic minor (jazz)", dorianFlat2: "Dorian b2",
+      lydianAugmented: "Lydian augmented", lydianDominant: "Lydian dominant", mixolydianFlat6: "Mixolydian b6",
+      locrian2: "Locrian ♮2", altered: "Altered (Super Locrian)",
+      "major pentatonic": "Major pentatonic", "minor pentatonic": "Minor pentatonic",
+      egyptian: "Egyptian", manGong: "Man Gong", ritusen: "Ritusen",
+      "major blues": "Major blues", "minor blues": "Minor blues", "whole tone": "Whole tone",
+      "whole-half diminished": "Diminished (whole–half)", "half-whole diminished": "Diminished (half–whole)",
+      chromatic: "Chromatic",
+    } satisfies Record<ScaleMode["id"] | "major", string>,
+  },
+  about: {
+    label: "About", author: "Author", license: "License", disclaimer: "Disclaimer", close: "Close",
+    description: "Explore notes on an interactive guitar or bass fretboard. Choose a preset or create and save your own tunings.",
+    notice: "Fretboard Master is provided as is, without warranties. Use it at your own risk. To the extent permitted by law, the author is not liable for any loss or damage arising from its use.",
+  },
   update: {
     title: "Update available",
     description: (current: string, next: string) =>
@@ -40,6 +89,7 @@ const en = {
     "guitar-standard": "Standard Guitar",
     "guitar-drop-d": "Drop D Guitar",
     "bass-4-standard": "Standard 4-String Bass",
+    "bass-4-drop-d": "Drop D 4-String Bass",
     "bass-5-standard": "Standard 5-String Bass",
     "bass-6-standard": "Standard 6-String Bass",
   },
@@ -66,6 +116,53 @@ export const messages: Record<Language, Messages> = {
   en,
   fr: {
     workspace: "Espace de travail",
+    chords: {
+      view: "Vue", scales: "Gammes", title: "Accords et arpèges", source: "Construction",
+      direct: "Fondamentale et qualité", fromScale: "Gamme actuelle", root: "Fondamentale", quality: "Qualité de l’accord", structure: "Structure",
+      triad: "Triade", seventh: "Accord de septième", inversion: "Renversement", bass: "Basse",
+      inversions: ["État fondamental", "Premier renversement", "Deuxième renversement", "Troisième renversement"],
+      tones: "Notes de l’accord", tone: "Note de l’accord", outside: "Hors accord",
+      needSeven: "Pour construire des accords par degré, choisissez une gamme à sept notes dans Gammes.",
+      arpeggio: "Arpège", up: "Ascendant", down: "Descendant",
+      locate: "Afficher cette note sur le manche", unavailable: "Note inaccessible avec cet accordage et ces frettes",
+      types: {
+        M: "Majeur", m: "Mineur", dim: "Diminué", aug: "Augmenté",
+        maj7: "Septième majeure", "7": "Septième de dominante", m7: "Mineur septième", m7b5: "Demi-diminué",
+        dim7: "Septième diminuée", mMaj7: "Mineur à septième majeure", "maj7#5": "Augmenté à septième majeure", "7#5": "Septième de dominante, quinte augmentée",
+      },
+    },
+    diagrams: {
+      title: "Diagrammes enregistrés", name: "Nom du diagramme", save: "Enregistrer", load: "Charger", remove: "Supprimer",
+      confirm: "Confirmer la suppression", choose: "Choisir un diagramme", empty: "Aucun diagramme",
+      saved: "Diagramme enregistré localement.", loaded: "Diagramme chargé.", removed: "Diagramme supprimé.",
+      duplicate: "Un diagramme porte déjà ce nom.", required: "Saisissez un nom de diagramme.",
+      failed: "Opération impossible sur ce diagramme. Vérifiez le stockage local.",
+    },
+    theory: {
+      show: "Afficher la gamme", tonality: "Tonalité", family: "Famille de gammes", mode: "Mode",
+      notes: "Notes", intervals: "Intervalles", markers: "Repères seuls", degrees: "Degrés de la gamme",
+      all: "Tout afficher", none: "Effacer", root: "Tonique", signature: "Armure", natural: "Sans altérations",
+      interval: "Intervalle", degree: "Degré", outside: "Hors gamme", standard: "Standard",
+      names: {
+        major: "Majeure", ionian: "Ionien", dorian: "Dorien", phrygian: "Phrygien", lydian: "Lydien",
+        mixolydian: "Mixolydien", aeolian: "Éolien", locrian: "Locrien",
+        "harmonic minor": "Mineure harmonique", locrian6: "Locrien ♮6", ionianAugmented: "Ionien #5",
+        dorianSharp4: "Dorien #4", phrygianDominant: "Phrygien dominant", lydianSharp2: "Lydien #2",
+        ultralocrian: "Ultralocrien", "melodic minor": "Mineure mélodique (jazz)", dorianFlat2: "Dorien b2",
+        lydianAugmented: "Lydien augmenté", lydianDominant: "Lydien dominant", mixolydianFlat6: "Mixolydien b6",
+        locrian2: "Locrien ♮2", altered: "Altéré (superlocrien)",
+        "major pentatonic": "Pentatonique majeure", "minor pentatonic": "Pentatonique mineure",
+        egyptian: "Égyptien", manGong: "Man Gong", ritusen: "Ritusen",
+        "major blues": "Blues majeur", "minor blues": "Blues mineur", "whole tone": "Par tons",
+        "whole-half diminished": "Diminuée (ton–demi-ton)", "half-whole diminished": "Diminuée (demi-ton–ton)",
+        chromatic: "Chromatique",
+      },
+    },
+    about: {
+      label: "À propos", author: "Auteur", license: "Licence", disclaimer: "Avertissement", close: "Fermer",
+      description: "Explorez les notes sur un manche interactif de guitare ou de basse. Choisissez un préréglage ou créez et enregistrez vos propres accordages.",
+      notice: "Fretboard Master est fourni en l’état, sans garantie. Vous l’utilisez à vos propres risques. Dans les limites autorisées par la loi, l’auteur décline toute responsabilité en cas de perte ou de dommage lié à son utilisation.",
+    },
     update: {
       title: "Mise à jour disponible",
       description: (current, next) =>
@@ -83,6 +180,7 @@ export const messages: Record<Language, Messages> = {
       "guitar-standard": "Guitare standard",
       "guitar-drop-d": "Guitare en Drop D",
       "bass-4-standard": "Basse standard à 4 cordes",
+      "bass-4-drop-d": "Basse à 4 cordes en Drop D",
       "bass-5-standard": "Basse standard à 5 cordes",
       "bass-6-standard": "Basse standard à 6 cordes",
     },
@@ -109,6 +207,53 @@ export const messages: Record<Language, Messages> = {
   },
   es: {
     workspace: "Espacio de trabajo",
+    chords: {
+      view: "Vista", scales: "Escalas", title: "Acordes y arpegios", source: "Construir a partir de",
+      direct: "Fundamental y calidad", fromScale: "Escala actual", root: "Fundamental", quality: "Calidad del acorde", structure: "Estructura",
+      triad: "Tríada", seventh: "Acorde de séptima", inversion: "Inversión", bass: "Bajo",
+      inversions: ["Estado fundamental", "Primera inversión", "Segunda inversión", "Tercera inversión"],
+      tones: "Notas del acorde", tone: "Nota del acorde", outside: "Fuera del acorde",
+      needSeven: "Para construir acordes por grado, elige una escala de siete notas en Escalas.",
+      arpeggio: "Arpegio", up: "Ascendente", down: "Descendente",
+      locate: "Mostrar esta nota en el diapasón", unavailable: "Nota no disponible con esta afinación y estos trastes",
+      types: {
+        M: "Mayor", m: "Menor", dim: "Disminuido", aug: "Aumentado",
+        maj7: "Séptima mayor", "7": "Séptima de dominante", m7: "Menor séptima", m7b5: "Semidisminuido",
+        dim7: "Séptima disminuida", mMaj7: "Menor con séptima mayor", "maj7#5": "Aumentado con séptima mayor", "7#5": "Dominante con quinta aumentada",
+      },
+    },
+    diagrams: {
+      title: "Diagramas guardados", name: "Nombre del diagrama", save: "Guardar diagrama", load: "Cargar", remove: "Eliminar",
+      confirm: "Confirmar eliminación", choose: "Elige un diagrama", empty: "No hay diagramas",
+      saved: "Diagrama guardado localmente.", loaded: "Diagrama cargado.", removed: "Diagrama eliminado.",
+      duplicate: "Ya existe un diagrama con ese nombre.", required: "Introduce un nombre para el diagrama.",
+      failed: "No se pudo gestionar el diagrama. Comprueba el almacenamiento local.",
+    },
+    theory: {
+      show: "Mostrar escala", tonality: "Tonalidad", family: "Familia de escalas", mode: "Modo",
+      notes: "Notas", intervals: "Intervalos", markers: "Solo marcadores", degrees: "Grados de la escala",
+      all: "Mostrar todos", none: "Limpiar", root: "Tónica", signature: "Armadura", natural: "Sin alteraciones",
+      interval: "Intervalo", degree: "Grado", outside: "Fuera de la escala", standard: "Estándar",
+      names: {
+        major: "Mayor", ionian: "Jónico", dorian: "Dórico", phrygian: "Frigio", lydian: "Lidio",
+        mixolydian: "Mixolidio", aeolian: "Eólico", locrian: "Locrio",
+        "harmonic minor": "Menor armónica", locrian6: "Locrio ♮6", ionianAugmented: "Jónico #5",
+        dorianSharp4: "Dórico #4", phrygianDominant: "Frigio dominante", lydianSharp2: "Lidio #2",
+        ultralocrian: "Ultralocrio", "melodic minor": "Menor melódica (jazz)", dorianFlat2: "Dórico b2",
+        lydianAugmented: "Lidio aumentado", lydianDominant: "Lidio dominante", mixolydianFlat6: "Mixolidio b6",
+        locrian2: "Locrio ♮2", altered: "Alterado (superlocrio)",
+        "major pentatonic": "Pentatónica mayor", "minor pentatonic": "Pentatónica menor",
+        egyptian: "Egipcio", manGong: "Man Gong", ritusen: "Ritusen",
+        "major blues": "Blues mayor", "minor blues": "Blues menor", "whole tone": "Tonos enteros",
+        "whole-half diminished": "Disminuida (tono–semitono)", "half-whole diminished": "Disminuida (semitono–tono)",
+        chromatic: "Cromática",
+      },
+    },
+    about: {
+      label: "Acerca de", author: "Autor", license: "Licencia", disclaimer: "Aviso legal", close: "Cerrar",
+      description: "Explora las notas en un diapasón interactivo de guitarra o bajo. Elige un ajuste predefinido o crea y guarda tus propias afinaciones.",
+      notice: "Fretboard Master se proporciona tal cual, sin garantías. Úsalo bajo tu propia responsabilidad. En la medida en que lo permita la ley, el autor no se hace responsable de las pérdidas o los daños derivados de su uso.",
+    },
     update: {
       title: "Actualización disponible",
       description: (current, next) =>
@@ -126,6 +271,7 @@ export const messages: Record<Language, Messages> = {
       "guitar-standard": "Guitarra estándar",
       "guitar-drop-d": "Guitarra en Drop D",
       "bass-4-standard": "Bajo estándar de 4 cuerdas",
+      "bass-4-drop-d": "Bajo de 4 cuerdas en Drop D",
       "bass-5-standard": "Bajo estándar de 5 cuerdas",
       "bass-6-standard": "Bajo estándar de 6 cuerdas",
     },
@@ -152,6 +298,53 @@ export const messages: Record<Language, Messages> = {
   },
   de: {
     workspace: "Instrumentenansicht",
+    chords: {
+      view: "Ansicht", scales: "Tonleitern", title: "Akkorde und Arpeggien", source: "Grundlage",
+      direct: "Grundton und Akkordtyp", fromScale: "Aktuelle Tonleiter", root: "Grundton", quality: "Akkordtyp", structure: "Aufbau",
+      triad: "Dreiklang", seventh: "Septakkord", inversion: "Umkehrung", bass: "Basston",
+      inversions: ["Grundstellung", "Erste Umkehrung", "Zweite Umkehrung", "Dritte Umkehrung"],
+      tones: "Akkordtöne", tone: "Akkordton", outside: "Akkordfremder Ton",
+      needSeven: "Wähle unter Tonleitern eine siebentönige Skala, um Stufenakkorde zu bilden.",
+      arpeggio: "Arpeggio", up: "Aufsteigend", down: "Absteigend",
+      locate: "Ton auf dem Griffbrett anzeigen", unavailable: "Mit dieser Stimmung und Bundzahl nicht verfügbar",
+      types: {
+        M: "Dur", m: "Moll", dim: "Vermindert", aug: "Übermäßig",
+        maj7: "Dur mit großer Septime", "7": "Dominantseptakkord", m7: "Mollseptakkord", m7b5: "Halbvermindert",
+        dim7: "Verminderter Septakkord", mMaj7: "Moll mit großer Septime", "maj7#5": "Übermäßig mit großer Septime", "7#5": "Dominantseptakkord mit übermäßiger Quinte",
+      },
+    },
+    diagrams: {
+      title: "Gespeicherte Diagramme", name: "Diagrammname", save: "Diagramm speichern", load: "Laden", remove: "Löschen",
+      confirm: "Löschen bestätigen", choose: "Diagramm auswählen", empty: "Keine Diagramme",
+      saved: "Diagramm lokal gespeichert.", loaded: "Diagramm geladen.", removed: "Diagramm gelöscht.",
+      duplicate: "Dieser Diagrammname ist bereits vergeben.", required: "Gib einen Diagrammnamen ein.",
+      failed: "Diagramm konnte nicht verarbeitet werden. Prüfe den lokalen Speicher.",
+    },
+    theory: {
+      show: "Tonleiter anzeigen", tonality: "Tonart", family: "Tonleiterfamilie", mode: "Modus",
+      notes: "Noten", intervals: "Intervalle", markers: "Nur Markierungen", degrees: "Tonleiterstufen",
+      all: "Alle anzeigen", none: "Keine", root: "Grundton", signature: "Vorzeichen", natural: "Keine Vorzeichen",
+      interval: "Intervall", degree: "Stufe", outside: "Nicht in der Tonleiter", standard: "Standard",
+      names: {
+        major: "Dur", ionian: "Ionisch", dorian: "Dorisch", phrygian: "Phrygisch", lydian: "Lydisch",
+        mixolydian: "Mixolydisch", aeolian: "Äolisch", locrian: "Lokrisch",
+        "harmonic minor": "Harmonisch Moll", locrian6: "Lokrisch ♮6", ionianAugmented: "Ionisch #5",
+        dorianSharp4: "Dorisch #4", phrygianDominant: "Phrygisch dominant", lydianSharp2: "Lydisch #2",
+        ultralocrian: "Ultralokrisch", "melodic minor": "Melodisch Moll (Jazz)", dorianFlat2: "Dorisch b2",
+        lydianAugmented: "Lydisch übermäßig", lydianDominant: "Lydisch dominant", mixolydianFlat6: "Mixolydisch b6",
+        locrian2: "Lokrisch ♮2", altered: "Alteriert (Superlokrisch)",
+        "major pentatonic": "Dur-Pentatonik", "minor pentatonic": "Moll-Pentatonik",
+        egyptian: "Ägyptisch", manGong: "Man Gong", ritusen: "Ritusen",
+        "major blues": "Dur-Blues", "minor blues": "Moll-Blues", "whole tone": "Ganztonleiter",
+        "whole-half diminished": "Vermindert (Ganz–Halb)", "half-whole diminished": "Vermindert (Halb–Ganz)",
+        chromatic: "Chromatisch",
+      },
+    },
+    about: {
+      label: "Über", author: "Autor", license: "Lizenz", disclaimer: "Haftungsausschluss", close: "Schließen",
+      description: "Erkunde die Töne auf einem interaktiven Gitarren- oder Bassgriffbrett. Wähle eine Voreinstellung oder erstelle und speichere eigene Stimmungen.",
+      notice: "Fretboard Master wird ohne Gewähr bereitgestellt. Die Nutzung erfolgt auf eigene Gefahr. Soweit gesetzlich zulässig, haftet der Autor nicht für Verluste oder Schäden, die durch die Nutzung entstehen.",
+    },
     update: {
       title: "Update verfügbar",
       description: (current, next) =>
@@ -169,6 +362,7 @@ export const messages: Record<Language, Messages> = {
       "guitar-standard": "Gitarre in Standardstimmung",
       "guitar-drop-d": "Gitarre in Drop-D-Stimmung",
       "bass-4-standard": "4-Saiter-Bass in Standardstimmung",
+      "bass-4-drop-d": "4-Saiter-Bass in Drop-D-Stimmung",
       "bass-5-standard": "5-Saiter-Bass in Standardstimmung",
       "bass-6-standard": "6-Saiter-Bass in Standardstimmung",
     },
@@ -195,6 +389,53 @@ export const messages: Record<Language, Messages> = {
   },
   it: {
     workspace: "Area di lavoro",
+    chords: {
+      view: "Vista", scales: "Scale", title: "Accordi e arpeggi", source: "Costruisci da",
+      direct: "Fondamentale e qualità", fromScale: "Scala corrente", root: "Fondamentale", quality: "Qualità dell’accordo", structure: "Struttura",
+      triad: "Triade", seventh: "Accordo di settima", inversion: "Rivolto", bass: "Basso",
+      inversions: ["Stato fondamentale", "Primo rivolto", "Secondo rivolto", "Terzo rivolto"],
+      tones: "Note dell’accordo", tone: "Nota dell’accordo", outside: "Nota estranea all’accordo",
+      needSeven: "Per costruire accordi per grado, scegli una scala di sette note in Scale.",
+      arpeggio: "Arpeggio", up: "Ascendente", down: "Discendente",
+      locate: "Mostra questa nota sulla tastiera", unavailable: "Nota non disponibile con questa accordatura e questi tasti",
+      types: {
+        M: "Maggiore", m: "Minore", dim: "Diminuito", aug: "Aumentato",
+        maj7: "Settima maggiore", "7": "Settima di dominante", m7: "Minore settima", m7b5: "Semidiminuito",
+        dim7: "Settima diminuita", mMaj7: "Minore con settima maggiore", "maj7#5": "Aumentato con settima maggiore", "7#5": "Dominante con quinta aumentata",
+      },
+    },
+    diagrams: {
+      title: "Diagrammi salvati", name: "Nome del diagramma", save: "Salva diagramma", load: "Carica", remove: "Elimina",
+      confirm: "Conferma eliminazione", choose: "Scegli un diagramma", empty: "Nessun diagramma",
+      saved: "Diagramma salvato in locale.", loaded: "Diagramma caricato.", removed: "Diagramma eliminato.",
+      duplicate: "Esiste già un diagramma con questo nome.", required: "Inserisci un nome per il diagramma.",
+      failed: "Operazione non riuscita. Controlla lo spazio di archiviazione locale.",
+    },
+    theory: {
+      show: "Mostra scala", tonality: "Tonalità", family: "Famiglia di scale", mode: "Modo",
+      notes: "Note", intervals: "Intervalli", markers: "Solo indicatori", degrees: "Gradi della scala",
+      all: "Mostra tutti", none: "Azzera", root: "Tonica", signature: "Armatura", natural: "Nessuna alterazione",
+      interval: "Intervallo", degree: "Grado", outside: "Fuori scala", standard: "Standard",
+      names: {
+        major: "Maggiore", ionian: "Ionico", dorian: "Dorico", phrygian: "Frigio", lydian: "Lidio",
+        mixolydian: "Misolidio", aeolian: "Eolio", locrian: "Locrio",
+        "harmonic minor": "Minore armonica", locrian6: "Locrio ♮6", ionianAugmented: "Ionico #5",
+        dorianSharp4: "Dorico #4", phrygianDominant: "Frigio dominante", lydianSharp2: "Lidio #2",
+        ultralocrian: "Ultralocrio", "melodic minor": "Minore melodica (jazz)", dorianFlat2: "Dorico b2",
+        lydianAugmented: "Lidio aumentato", lydianDominant: "Lidio dominante", mixolydianFlat6: "Misolidio b6",
+        locrian2: "Locrio ♮2", altered: "Alterato (superlocrio)",
+        "major pentatonic": "Pentatonica maggiore", "minor pentatonic": "Pentatonica minore",
+        egyptian: "Egizio", manGong: "Man Gong", ritusen: "Ritusen",
+        "major blues": "Blues maggiore", "minor blues": "Blues minore", "whole tone": "Esatonale",
+        "whole-half diminished": "Diminuita (tono–semitono)", "half-whole diminished": "Diminuita (semitono–tono)",
+        chromatic: "Cromatica",
+      },
+    },
+    about: {
+      label: "Informazioni", author: "Autore", license: "Licenza", disclaimer: "Esclusione di responsabilità", close: "Chiudi",
+      description: "Esplora le note sulla tastiera interattiva di una chitarra o di un basso. Scegli una configurazione predefinita oppure crea e salva le tue accordature.",
+      notice: "Fretboard Master viene fornito così com’è, senza garanzie. L’uso è a tuo rischio e pericolo. Nei limiti consentiti dalla legge, l’autore non è responsabile di eventuali perdite o danni derivanti dall’uso dell’app.",
+    },
     update: {
       title: "Aggiornamento disponibile",
       description: (current, next) =>
@@ -212,6 +453,7 @@ export const messages: Record<Language, Messages> = {
       "guitar-standard": "Chitarra standard",
       "guitar-drop-d": "Chitarra in Drop D",
       "bass-4-standard": "Basso standard a 4 corde",
+      "bass-4-drop-d": "Basso a 4 corde in Drop D",
       "bass-5-standard": "Basso standard a 5 corde",
       "bass-6-standard": "Basso standard a 6 corde",
     },

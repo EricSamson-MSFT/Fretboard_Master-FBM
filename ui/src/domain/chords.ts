@@ -1,0 +1,109 @@
+import { ChordType, Note } from "tonal";
+import type { FretPosition, InstrumentConfiguration, Pitch, PitchClass } from "./models";
+import { midiToPitch, spellPitch } from "./pitch";
+import { intervalBetween, transposePitchClass, type ScaleDegree, type ScaleInstance, type Tonality } from "./scales";
+
+export const triads = ["M", "m", "dim", "aug"] as const;
+export const sevenths = ["maj7", "7", "m7", "m7b5", "dim7", "mMaj7", "maj7#5", "7#5"] as const;
+export type ChordQuality = typeof triads[number] | typeof sevenths[number];
+
+export interface ChordDefinition {
+  root: PitchClass;
+  quality: ChordQuality;
+  symbol: string;
+  degrees: ScaleDegree[];
+}
+
+export interface ChordVoicing {
+  symbol: string;
+  bass: ScaleDegree;
+  pitches: Pitch[];
+}
+
+export interface ChordPreferences {
+  enabled: boolean;
+  source: "direct" | "scale";
+  root: Tonality;
+  quality: ChordQuality;
+  scaleDegree: number;
+  size: 3 | 4;
+  inversion: number;
+  hiddenDegrees: number[];
+  markersOnly: boolean;
+  descending: boolean;
+}
+
+function defineChord(notes: PitchClass[], quality: ChordQuality): ChordDefinition {
+  const root = notes[0];
+  return {
+    root, quality,
+    symbol: root.name + (quality === "M" ? "" : quality),
+    degrees: notes.map((note, index) => ({
+      number: 1 + 2 * index,
+      note,
+      interval: intervalBetween(root.name, note.name),
+    })),
+  };
+}
+
+export function buildChord(root: Tonality, quality: ChordQuality): ChordDefinition {
+  const type = ChordType.get(quality);
+  if (type.empty) throw new RangeError(`Unknown chord quality: ${quality}`);
+  const notes = type.intervals.map(interval => transposePitchClass(root, interval));
+  return defineChord(notes, quality);
+}
+
+export function chordFromScale(scale: ScaleInstance, degree: number, size: 3 | 4): ChordDefinition {
+  if (scale.degrees.length !== 7 || !Number.isInteger(degree) || degree < 1 || degree > 7) {
+    throw new RangeError("Choose a degree from a seven-note scale.");
+  }
+  const notes = Array.from({ length: size }, (_, i) => scale.degrees[(degree - 1 + i * 2) % 7].note);
+  const formula = notes.map(note => Note.distance(notes[0].name, note.name));
+  const qualities = size === 3 ? triads : sevenths;
+  const quality = qualities.find(id => ChordType.get(id).intervals.every((value, i) => value === formula[i]));
+  if (!quality) throw new RangeError(`Unsupported chord formula: ${formula.join(" ")}`);
+  return defineChord(notes, quality);
+}
+
+export function toggleChordTone(chord: ChordDefinition, settings: ChordPreferences, number: number) {
+  const hiddenDegrees = settings.hiddenDegrees.includes(number)
+    ? settings.hiddenDegrees.filter(value => value !== number)
+    : [...settings.hiddenDegrees, number];
+  const firstVisible = chord.degrees.findIndex(tone => !hiddenDegrees.includes(tone.number));
+  if (firstVisible === -1) throw new RangeError("Keep at least one chord tone.");
+  const inversion = hiddenDegrees.includes(chord.degrees[settings.inversion].number)
+    ? firstVisible : settings.inversion;
+  return { hiddenDegrees, inversion };
+}
+
+export function voiceChord(
+  chord: ChordDefinition,
+  inversion: number,
+  hiddenDegrees: readonly number[],
+  lowestMidi: number,
+): ChordVoicing {
+  const bass = chord.degrees[inversion];
+  if (!bass || hiddenDegrees.includes(bass.number)) throw new RangeError("The inversion needs a visible bass tone.");
+  const ordered = [...chord.degrees.slice(inversion), ...chord.degrees.slice(0, inversion)];
+  const firstBass = lowestMidi + (bass.note.chroma - lowestMidi % 12 + 12) % 12;
+  // Leave room for the closing octave even on very high custom tunings.
+  const bassMidi = firstBass + 12 > 127 ? firstBass - 12 : firstBass;
+  const pitches = ordered.filter(tone => !hiddenDegrees.includes(tone.number)).map(({ note }) => {
+    const semitones = (note.chroma - bass.note.chroma + 12) % 12;
+    return spellPitch(midiToPitch(bassMidi + semitones), note);
+  });
+  return { symbol: inversion ? `${chord.symbol}/${bass.note.name}` : chord.symbol, bass, pitches };
+}
+
+export function arpeggio(voicing: ChordVoicing, descending: boolean): Pitch[] {
+  const octave = spellPitch(midiToPitch(voicing.pitches[0].midi + 12), voicing.bass.note);
+  const sequence = [...voicing.pitches, octave];
+  return descending ? sequence.reverse() : sequence;
+}
+
+export function positionsForMidi(instrument: InstrumentConfiguration, midi: number): FretPosition[] {
+  return instrument.strings.flatMap(({ openMidi }, stringIndex) => {
+    const fret = midi - openMidi;
+    return fret >= 0 && fret <= instrument.fretCount ? [{ stringIndex, fret, pitch: midiToPitch(midi) }] : [];
+  });
+}

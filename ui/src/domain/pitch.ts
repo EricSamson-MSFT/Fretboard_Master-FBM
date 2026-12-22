@@ -1,5 +1,5 @@
 import { Note } from "tonal";
-import type { Accidentals, Pitch } from "./models";
+import type { Accidentals, Pitch, PitchClass } from "./models";
 
 export function midiToPitch(midi: number): Pitch {
   if (!Number.isInteger(midi) || midi < 0 || midi > 127) {
@@ -34,4 +34,20 @@ export function pitchAtOpenString(openMidi: number, fret: number): Pitch {
 
 export function formatPitch(pitch: Pitch): string {
   return `${pitch.letter}${pitch.accidental}${pitch.octave}`;
+}
+
+export function spellPitch(pitch: Pitch, spelling: PitchClass): Pitch {
+  const note = Note.get(`${spelling.name}0`);
+  if (note.empty || note.chroma !== pitch.pitchClass.chroma || note.chroma !== spelling.chroma) {
+    throw new RangeError(`${spelling.name} does not match MIDI ${pitch.midi}`);
+  }
+  const accidental = note.acc;
+  // A diminished seventh above Cb is written Bbbb, not Ab.
+  if (accidental !== "" && accidental !== "#" && accidental !== "##" &&
+      accidental !== "b" && accidental !== "bb" && accidental !== "bbb") {
+    throw new RangeError(`Unsupported accidental: ${accidental}`);
+  }
+  // B#3 sounds as C4 and Cb4 sounds as B3. Use the written letter's octave.
+  const octave = (pitch.midi - note.height) / 12;
+  return { letter: note.letter, accidental, octave, midi: pitch.midi, pitchClass: spelling };
 }
