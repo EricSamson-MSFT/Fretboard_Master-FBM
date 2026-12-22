@@ -25,6 +25,19 @@ export function resolveLanguage(value: unknown): Language {
 
 const en = {
   workspace: "Instrument workspace",
+  fingering: {
+    title: "Fingering", full: "Full neck", guided: "Guided position", position: "One octave",
+    caged: "CAGED", three: "3 notes per string", bass: "Bass · 1-2-4", pattern: "Pattern",
+    numbers: "Finger numbers", finger: "Finger", previous: "Previous note", next: "Next note",
+    hand: "Index at fret", legend: "0 open · 1 index · 2 middle · 3 ring · 4 little finger",
+    start: "Choose Guided position to play one octave, one note at a time.",
+    available: "Choose a pattern for this tuning and scale. Three notes per string needs a seven-note scale.",
+    unavailable: "No complete pattern fits this tuning and fret range. Try another fingering.",
+    filtered: "Show some scale degrees to step through the pattern.",
+    startStep: "Choose Next note or select a marked note on the neck.",
+    tryStep: (string: number, fret: number, finger: number) => `Next: string ${string}, fret ${fret}, finger ${finger}.`,
+    complete: "Octave reached! Try playing back down.",
+  },
   player: {
     label: "Player level", beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced",
     naturalMinor: "Natural minor", practice: "Try this",
@@ -132,6 +145,19 @@ export const messages: Record<Language, Messages> = {
   en,
   fr: {
     workspace: "Espace de travail",
+    fingering: {
+      title: "Doigté", full: "Manche entier", guided: "Position guidée", position: "Une octave",
+      caged: "CAGED", three: "3 notes par corde", bass: "Basse · 1-2-4", pattern: "Position",
+      numbers: "Numéros des doigts", finger: "Doigt", previous: "Note précédente", next: "Note suivante",
+      hand: "Index à la case", legend: "0 à vide · 1 index · 2 majeur · 3 annulaire · 4 auriculaire",
+      start: "Choisissez Position guidée pour jouer une octave note par note.",
+      available: "Choisissez un doigté adapté à l’accordage et à la gamme. Pour jouer trois notes par corde, choisissez une gamme de sept notes.",
+      unavailable: "Aucune position complète pour cet accordage et ce manche. Essayez un autre doigté.",
+      filtered: "Affichez des degrés pour parcourir la position.",
+      startStep: "Choisissez Note suivante ou sélectionnez une note indiquée sur le manche.",
+      tryStep: (string, fret, finger) => `À suivre : corde ${string}, case ${fret}, doigt ${finger}.`,
+      complete: "Octave atteinte ! Essayez de redescendre.",
+    },
     player: {
       label: "Niveau de jeu", beginner: "Débutant", intermediate: "Intermédiaire", advanced: "Avancé",
       naturalMinor: "Mineure naturelle", practice: "À vous de jouer",
@@ -239,6 +265,19 @@ export const messages: Record<Language, Messages> = {
   },
   es: {
     workspace: "Espacio de trabajo",
+    fingering: {
+      title: "Digitación", full: "Todo el mástil", guided: "Posición guiada", position: "Una octava",
+      caged: "CAGED", three: "3 notas por cuerda", bass: "Bajo · 1-2-4", pattern: "Patrón",
+      numbers: "Números de los dedos", finger: "Dedo", previous: "Nota anterior", next: "Nota siguiente",
+      hand: "Índice en el traste", legend: "0 al aire · 1 índice · 2 medio · 3 anular · 4 meñique",
+      start: "Elige Posición guiada para tocar una octava nota a nota.",
+      available: "Elige un patrón para esta afinación y escala. Tres notas por cuerda requiere una escala de siete notas.",
+      unavailable: "No hay un patrón completo para esta afinación y estos trastes. Prueba otra digitación.",
+      filtered: "Muestra algunos grados para recorrer el patrón.",
+      startStep: "Elige Nota siguiente o selecciona una nota marcada en el mástil.",
+      tryStep: (string, fret, finger) => `Siguiente: cuerda ${string}, traste ${fret}, dedo ${finger}.`,
+      complete: "¡Has llegado a la octava! Prueba a bajar.",
+    },
     player: {
       label: "Nivel", beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzado",
       naturalMinor: "Menor natural", practice: "Prueba esto",
@@ -346,6 +385,19 @@ export const messages: Record<Language, Messages> = {
   },
   de: {
     workspace: "Instrumentenansicht",
+    fingering: {
+      title: "Fingersatz", full: "Ganzes Griffbrett", guided: "Geführte Lage", position: "Eine Oktave",
+      caged: "CAGED", three: "3 Noten pro Saite", bass: "Bass · 1-2-4", pattern: "Muster",
+      numbers: "Fingernummern", finger: "Finger", previous: "Vorherige Note", next: "Nächste Note",
+      hand: "Zeigefinger auf Bund", legend: "0 leere Saite · 1 Zeigefinger · 2 Mittelfinger · 3 Ringfinger · 4 kleiner Finger",
+      start: "Wähle „Geführte Lage“, um eine Oktave Note für Note zu spielen.",
+      available: "Wähle ein Muster für Stimmung und Tonleiter. Drei Noten pro Saite erfordert eine siebentönige Skala.",
+      unavailable: "Kein vollständiges Muster für diese Stimmung und Bundzahl. Wähle einen anderen Fingersatz.",
+      filtered: "Blende Tonstufen ein, um das Muster zu durchlaufen.",
+      startStep: "Wähle Nächste Note oder eine markierte Note auf dem Griffbrett.",
+      tryStep: (string, fret, finger) => `Weiter: Saite ${string}, Bund ${fret}, Finger ${finger}.`,
+      complete: "Oktave erreicht! Spiele jetzt abwärts.",
+    },
     player: {
       label: "Spielniveau", beginner: "Anfänger", intermediate: "Mittelstufe", advanced: "Fortgeschritten",
       naturalMinor: "Natürlich Moll", practice: "Probier es aus",
@@ -453,6 +505,19 @@ export const messages: Record<Language, Messages> = {
   },
   it: {
     workspace: "Area di lavoro",
+    fingering: {
+      title: "Diteggiatura", full: "Tutto il manico", guided: "Posizione guidata", position: "Un’ottava",
+      caged: "CAGED", three: "3 note per corda", bass: "Basso · 1-2-4", pattern: "Schema",
+      numbers: "Numeri delle dita", finger: "Dito", previous: "Nota precedente", next: "Nota successiva",
+      hand: "Indice al tasto", legend: "0 a vuoto · 1 indice · 2 medio · 3 anulare · 4 mignolo",
+      start: "Scegli Posizione guidata per suonare un’ottava nota per nota.",
+      available: "Scegli uno schema per questa accordatura e scala. Tre note per corda richiede una scala di sette note.",
+      unavailable: "Nessuno schema completo per questa accordatura e questi tasti. Prova un’altra diteggiatura.",
+      filtered: "Mostra alcuni gradi per scorrere lo schema.",
+      startStep: "Scegli Nota successiva o seleziona una nota evidenziata sul manico.",
+      tryStep: (string, fret, finger) => `Ora: corda ${string}, tasto ${fret}, dito ${finger}.`,
+      complete: "Ottava raggiunta! Prova a scendere.",
+    },
     player: {
       label: "Livello", beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzato",
       naturalMinor: "Minore naturale", practice: "Prova così",

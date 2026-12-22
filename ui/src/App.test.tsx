@@ -386,6 +386,88 @@ it("starts new players with a guided scale and keeps natural minor relative to t
   expect(screen.getByRole("list", { name: "Arpeggio" })).toBeVisible();
 });
 
+it("guides beginners through one octave on the mirrored neck without changing the degree setting", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+  const system = screen.getByRole("combobox", { name: "Fingering" });
+  expect(system).toHaveValue("full");
+  expect(within(system).getAllByRole("option").map(item => item.textContent)).toEqual(["Full neck", "Guided position"]);
+  await user.selectOptions(system, "position");
+  expect(container.querySelectorAll(".marker-note")).toHaveLength(8);
+  expect(screen.getByText("Next: string 2, fret 3, finger 2.")).toBeVisible();
+  const first = screen.getByRole("button", { name: "String 2, fret 3, C3" });
+  expect(first).toHaveClass("root");
+  expect(first).toHaveAttribute("aria-description", expect.stringContaining("Finger 2"));
+  const x = Number(first.getAttribute("cx"));
+  await user.selectOptions(screen.getByLabelText("Handedness"), "left");
+  expect(Number(first.getAttribute("cx"))).toBeCloseTo(1000 - x);
+  await user.click(screen.getByLabelText("Finger numbers"));
+  const label = container.querySelector(`.marker-note[x="${first.getAttribute("cx")}"][y="${Number(first.getAttribute("cy")) + 4}"]`);
+  expect(label).toHaveTextContent("2");
+  await user.click(screen.getByRole("button", { name: /Next note/ }));
+  expect(first).toHaveClass("selected");
+  expect(screen.getByText("Next: string 2, fret 5, finger 4.")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Previous note" }));
+  expect(screen.getByText(/Octave reached/)).toBeVisible();
+  await user.selectOptions(system, "full");
+  expect(screen.getByLabelText("Scale degrees", { selector: "select" })).toHaveValue("intervals");
+  expect(container.querySelectorAll(".marker-note").length).toBeGreaterThan(8);
+});
+
+it("adapts Intermediate patterns to the tuning and scale, and steps only through visible notes", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+  await user.selectOptions(screen.getByLabelText("Player level"), "intermediate");
+  const system = screen.getByRole("combobox", { name: "Fingering" });
+  await user.selectOptions(system, "caged");
+  expect(screen.getByLabelText("Pattern")).toHaveDisplayValue(/^C · Frets 0–3/);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Tuning" }), "Drop D");
+  expect(system).toHaveValue("full");
+  expect(within(system).queryByText("CAGED")).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByRole("combobox", { name: "Instrument" }), "bass-4-standard");
+  await user.selectOptions(system, "three");
+  expect(container.querySelectorAll(".marker-note")).toHaveLength(12);
+  await user.click(screen.getByRole("checkbox", { name: "Degree 1: 1" }));
+  expect(container.querySelectorAll(".position-marker.root")).toHaveLength(0);
+  await user.click(screen.getByRole("button", { name: /Next note/ }));
+  expect(useAppStore.getState().selectedPosition).toMatchObject({ stringIndex: 0, fret: 10 });
+  await user.click(screen.getByText("Clear"));
+  expect(screen.getByRole("button", { name: /Next note/ })).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText("Scale family"), "minor blues");
+  expect(system).toHaveValue("full");
+  expect(within(system).queryByText("3 notes per string")).not.toBeInTheDocument();
+  await user.selectOptions(system, "bass");
+  await user.click(screen.getByLabelText("Finger numbers"));
+  expect(container.querySelectorAll(".marker-note")).toHaveLength(7);
+  expect(Array.from(container.querySelectorAll(".marker-note"), el => el.textContent)).not.toContain("3");
+  await user.selectOptions(screen.getByLabelText("View"), "chords");
+  expect(system).not.toBeInTheDocument();
+});
+
+it("restores a saved shape and its level after restarting, without exposing CAGED to beginners", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(screen.getByLabelText("Player level"), "intermediate");
+  await user.selectOptions(screen.getByLabelText("Fingering", { selector: "select" }), "caged");
+  await user.selectOptions(screen.getByLabelText("Pattern"), "3");
+  await user.click(screen.getByLabelText("Finger numbers"));
+  await user.type(screen.getByLabelText("Diagram name"), "E shape");
+  await user.click(screen.getByText("Save diagram"));
+  await user.selectOptions(screen.getByLabelText("Player level"), "beginner");
+  expect(screen.getByText("Load")).toBeDisabled();
+  expect(screen.getByRole("status")).toHaveTextContent("Intermediate");
+  await restartApp();
+  await user.selectOptions(screen.getByLabelText("Player level"), "intermediate");
+  expect(screen.getByLabelText("Pattern")).toHaveDisplayValue(/^E · Frets 7–10/);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Instrument" }), "bass-5-standard");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Saved diagrams" }), "E shape");
+  await user.click(screen.getByText("Load"));
+  expect(screen.getByLabelText("Pattern")).toHaveDisplayValue(/^E · Frets 7–10/);
+  expect(screen.getByLabelText("Finger numbers")).toBeChecked();
+  await user.selectOptions(screen.getByLabelText("Language"), "fr");
+  expect(screen.getByRole("combobox", { name: "Doigté" })).toHaveValue("caged");
+});
+
 it("limits intermediate choices and restores advanced work after switching levels and restarting", async () => {
   const user = userEvent.setup();
   render(<App />);

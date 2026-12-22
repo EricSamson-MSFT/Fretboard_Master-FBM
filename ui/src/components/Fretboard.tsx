@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { Fingering } from "../domain/fingerings";
 import type { FretPosition, InstrumentConfiguration } from "../domain/models";
 import { formatPitch, pitchAtOpenString } from "../domain/pitch";
 import { degreeLabel, describePitch, type DegreeDisplay, type ScaleDegree } from "../domain/scales";
@@ -13,6 +14,8 @@ interface FretboardProps {
   bassDegree?: number;
   hiddenDegrees?: number[];
   degreeDisplay?: DegreeDisplay;
+  fingering?: Fingering;
+  showFingers?: boolean;
   showNotes: boolean;
   selectedPosition: FretPosition | null;
   onPositionSelect: (position: FretPosition) => void;
@@ -34,6 +37,8 @@ export function Fretboard({
   bassDegree,
   hiddenDegrees = [],
   degreeDisplay = "intervals",
+  fingering,
+  showFingers,
   showNotes,
   selectedPosition,
   onPositionSelect,
@@ -71,11 +76,12 @@ export function Fretboard({
       const fret = leftHanded ? instrument.fretCount - column : column + firstFret;
       const position = { stringIndex, fret, pitch: pitchAtOpenString(string.openMidi, fret) };
       const { degree, pitch } = describePitch(position.pitch, degrees);
-      const visible = !degrees || (degree !== undefined && !hiddenDegrees.includes(degree.number));
-      const text = degree ? degreeLabel(degree, degreeDisplay) : pitch.pitchClass.name;
+      const step = fingering?.steps.find(item => item.stringIndex === stringIndex && item.fret === fret);
+      const visible = !degrees || (degree !== undefined && !hiddenDegrees.includes(degree.number) && (!fingering || !!step));
+      const text = step && showFingers ? String(step.finger) : degree ? degreeLabel(degree, degreeDisplay) : pitch.pitchClass.name;
       const x = fret === 0 ? 56 : fretCenter(fret);
       return {
-        position, degree, visible, text, pitch,
+        position, degree, visible, text, pitch, step,
         x: displayX(x), y: stringY(stringIndex, fret === 0 ? left : x),
       };
     }),
@@ -149,7 +155,7 @@ export function Fretboard({
           );
         })}
 
-        {positions.map(({ position, degree, visible, pitch, x, y }) => {
+        {positions.map(({ position, degree, visible, pitch, x, y, step }) => {
           const isSelected =
             selectedPosition?.stringIndex === position.stringIndex &&
             selectedPosition.fret === position.fret;
@@ -159,6 +165,7 @@ export function Fretboard({
           const samePitch = bassDegree !== undefined && visible && selectedPosition?.pitch.midi === pitch.midi;
           const toneLabel = bassDegree === undefined ? t.theory.degree : t.chords.tone;
           const outside = bassDegree === undefined ? t.theory.outside : t.chords.outside;
+          const finger = step && visible ? `, ${t.fingering.finger} ${step.finger}` : "";
           return (
             <circle
               key={`${position.stringIndex}-${position.fret}`}
@@ -171,7 +178,7 @@ export function Fretboard({
               aria-label={label}
               aria-pressed={isSelected}
               aria-description={degrees && (degree
-                ? `${toneLabel} ${degree.number}, ${t.theory.interval} ${degree.interval.displayLabel}`
+                ? `${toneLabel} ${degree.number}, ${t.theory.interval} ${degree.interval.displayLabel}${finger}`
                 : outside)}
               onClick={() => onPositionSelect(position)}
               onKeyDown={(event) => {
@@ -181,7 +188,7 @@ export function Fretboard({
                 }
               }}
             >
-              {showNotes && visible && <title>{label}</title>}
+              {showNotes && visible && <title>{label}{finger}</title>}
             </circle>
           );
         })}

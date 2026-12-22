@@ -10,7 +10,7 @@ To uninstall, open **Windows Settings → Apps → Installed apps**, find **Fret
 
 ## Code signing policy
 
-FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.3.2 installers have Tauri updater signatures, not Windows Authenticode signatures. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
+FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.4.0 installers have Tauri updater signatures, not Windows Authenticode signatures. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
 
 - Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 - Author, reviewer of external contributions, and signing approver: [Erix (repository owner)](https://github.com/EricSamson-MSFT). Signing requires manual approval of the reviewed source and GitHub-hosted build. The certificate identifies SignPath Foundation, not the app author.
@@ -69,6 +69,20 @@ The catalog includes all seven modes of major, harmonic minor and ascending jazz
 
 Scale settings are saved locally. Changing the tonality or scale family starts on the first mode (Ionian for major). All degrees are restored when the mode or family changes. Switching instruments keeps your mode and degree filter.
 
+### Scale fingerings
+
+In **Scales**, enable **Show scale** and choose **Fingering** below the fretboard. **Full neck** is the default. A pattern highlights only its exact string and fret positions. Select a marked note or use **Next note** and the previous-note arrow to move through the sequence in either direction. The sequence wraps at each end.
+
+- **Beginner → Guided position**: play one octave from the modal root to the next root. **Try this** suggests the next string, fret and finger. For example, on standard guitar the first C major pattern starts on the A string at fret 3 with finger 2. FBM numbers strings from the lowest string (1).
+- **Intermediate and Advanced → One octave**: choose another starting string and fret range. Positions use one finger per fret, preferring minimal movement.
+- **CAGED**: on six-string guitars with standard string intervals, explore the five overlapping C, A, G, E and D shapes. Shape names refer to the parent major chord, not a new tonality. Major modes and pentatonic rotations keep the parent shapes, with the selected tonic in gold. Minor pentatonic uses its relative major shapes. Drop D changes the geometry, so CAGED is not offered there.
+- **3 notes per string**: play three consecutive scale notes on every string of a seven-note scale pattern. A root start is offered first when it fits. The index-finger position shows when to shift instead of stretching.
+- **Bass · 1-2-4**: on bass, cover three consecutive frets with index, middle and little fingers. Small shifts connect the notes of the octave.
+
+Intermediate and Advanced have the same systems for compatible tunings and scales. Advanced also has the full scale catalog. Some unusual tunings or short necks may not fit a complete pattern.
+
+**Finger numbers** replaces the marker labels for this pattern only: 0 is an open string, 1 index, 2 middle, 3 ring and 4 little finger. Turn it off to return to notes or intervals. **Markers only** takes precedence. Filtering degrees skips the hidden steps without changing the underlying fingering. Changing keys, modes or instruments starts the first compatible pattern or returns to Full neck.
+
 ### Chords and arpeggios
 
 Choose **View → Chords & arpeggios**. Beginner offers direct chord selection. Intermediate and Advanced offer two ways to build a chord:
@@ -82,7 +96,7 @@ Choose **View → Chords & arpeggios**. Beginner offers direct chord selection. 
 
 ### Saved diagrams
 
-Enter a unique **Diagram name** and select **Save diagram**. Choose a saved diagram and **Load** to restore the instrument, neck finish, view, filters, inversion, arpeggio direction and selected position. Language, theme, handedness and degree notation remain your current settings. Diagrams stay on this device. **Delete** requires confirmation.
+Enter a unique **Diagram name** and select **Save diagram**. Choose a saved diagram and **Load** to restore the instrument, neck finish, view, filters, fingering system, pattern, finger labels, inversion, arpeggio direction and selected position. Language, theme, handedness and degree notation remain your current settings. Diagrams stay on this device. **Delete** requires confirmation.
 
 ## App updates
 

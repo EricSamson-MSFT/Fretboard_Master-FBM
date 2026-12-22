@@ -3,8 +3,9 @@ import { persist } from "zustand/middleware";
 import type { FretboardAppearance, FretPosition, InstrumentConfiguration } from "../domain/models";
 import { applyTuning, INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "../domain/instruments";
 import { pitchAtOpenString } from "../domain/pitch";
+import { buildFingerings } from "../domain/fingerings";
 import type { ChordPreferences } from "../domain/chords";
-import { scaleFamilies, type DegreeDisplay, type ScalePreferences } from "../domain/scales";
+import { buildScale, scaleFamilies, type DegreeDisplay, type ScalePreferences } from "../domain/scales";
 import { isPlayerLevel, musicForLevel, requiredUpgrade, type MusicSettings, type PlayerLevel } from "../domain/playerLevels";
 import type { Language } from "../i18n";
 
@@ -32,12 +33,23 @@ function updateLibrary(
   }
 }
 
-function instrumentSelection(instrument: InstrumentConfiguration) {
+function fitFingering(scale: ScalePreferences, instrument: InstrumentConfiguration, reset = false): ScalePreferences {
+  const choice = scale.fingering;
+  if (!choice) return scale;
+  const instance = buildScale(scale.parent, scale.familyId, scale.modeIndex);
+  const patterns = buildFingerings(instrument, instance, choice.system);
+  if (!patterns.length) return { ...scale, fingering: undefined };
+  if (!reset && patterns[choice.index]) return scale;
+  return { ...scale, fingering: { ...choice, index: 0 } };
+}
+
+function instrumentSelection(instrument: InstrumentConfiguration, scale: ScalePreferences) {
   return {
     instrumentId: instrument.id,
     selectedInstrument: instrument,
     appearance: instrument.appearance,
     selectedPosition: null,
+    scale: fitFingering(scale, instrument, true),
   };
 }
 
@@ -95,10 +107,10 @@ export const useAppStore = create<AppState>()(
       },
       diagrams: [],
       selectedPosition: null,
-      selectInstrument: (instrument) => set(instrumentSelection(instrument)),
+      selectInstrument: (instrument) => set(instrumentSelection(instrument, get().scale)),
       selectTuning: (tuning) => set(state => {
         const selectedInstrument = applyTuning(state.selectedInstrument, tuning);
-        return { selectedInstrument, instrumentId: selectedInstrument.id, selectedPosition: null };
+        return { ...instrumentSelection(selectedInstrument, state.scale), appearance: state.appearance };
       }),
       saveCustomInstrument: (instrument) =>
         set((state) => ({
@@ -117,7 +129,7 @@ export const useAppStore = create<AppState>()(
           ?? presetTunings(instrument.kind, instrument.strings.length)[0]
           ?? INSTRUMENT_PRESETS[0];
         updateLibrary(set, state, {
-          ...instrumentSelection(fallback),
+          ...instrumentSelection(fallback, state.scale),
           customInstruments: state.customInstruments.filter(item => item.id !== id),
           diagrams: state.diagrams.filter(item => item.instrumentId !== id),
         });
@@ -128,20 +140,23 @@ export const useAppStore = create<AppState>()(
       setLanguage: (language) => set({ language }),
       setLeftHanded: (leftHanded) => set({ leftHanded }),
       setDegreeDisplay: (degreeDisplay) => set({ degreeDisplay }),
-      setPlayerLevel: (level) => set(({ playerLevel, levelViews, scale, chord }) => {
+      setPlayerLevel: (level) => set(({ playerLevel, levelViews, scale, chord, selectedInstrument }) => {
         if (level === playerLevel) return {};
         const view = musicForLevel(level, levelViews[level] ?? { scale, chord });
         return {
           playerLevel: level,
           levelViews: { ...levelViews, [playerLevel]: { scale, chord } },
-          scale: view.scale,
+          scale: fitFingering(view.scale, selectedInstrument),
           chord: { ...view.chord, enabled: chord.enabled },
         };
       }),
-      setScale: (change) => set(({ scale, chord }) => {
-        const next = { ...scale, ...change };
+      setScale: (change) => set(({ scale, chord, selectedInstrument }) => {
+        let next = { ...scale, ...change };
         if (next.parent !== scale.parent || next.familyId !== scale.familyId) next.modeIndex = 0;
         if (next.familyId !== scale.familyId || next.modeIndex !== scale.modeIndex) next.hiddenDegrees = [];
+        if (next.parent !== scale.parent || next.familyId !== scale.familyId || next.modeIndex !== scale.modeIndex) {
+          next = fitFingering(next, selectedInstrument, true);
+        }
         if (chord.source === "scale" && next.familyId !== scale.familyId) {
           const family = scaleFamilies.find(item => item.id === next.familyId);
           return {
@@ -187,7 +202,7 @@ export const useAppStore = create<AppState>()(
           ...position,
           pitch: pitchAtOpenString(selectedInstrument.strings[position.stringIndex].openMidi, position.fret),
         };
-        set({ selectedInstrument, instrumentId, appearance, showNotes, scale, chord, selectedPosition });
+        set({ selectedInstrument, instrumentId, appearance, showNotes, scale: fitFingering(scale, selectedInstrument), chord, selectedPosition });
       },
       deleteDiagram: (name) => {
         const state = get();
@@ -209,7 +224,8 @@ export const useAppStore = create<AppState>()(
           state.scale = { ...scale, markersOnly: display === "markers" };
           if (display === "notes" || display === "intervals") state.degreeDisplay = display;
         }
-        return { ...state, ...musicForLevel(playerLevel, state) };
+        const music = musicForLevel(playerLevel, state);
+        return { ...state, ...music, scale: fitFingering(music.scale, state.selectedInstrument) };
       },
     },
   ),

@@ -1,5 +1,6 @@
 import { Interval as TonalInterval, Key, Note, ScaleType } from "tonal";
 import type { Interval, Pitch, PitchClass } from "./models";
+import type { FingeringChoice } from "./fingerings";
 import { spellPitch } from "./pitch";
 
 export const tonalities = [
@@ -65,6 +66,7 @@ export interface ScalePreferences {
   modeIndex: number;
   markersOnly: boolean;
   hiddenDegrees: number[];
+  fingering?: FingeringChoice;
 }
 
 export function describePitch(pitch: Pitch, degrees?: readonly ScaleDegree[]) {

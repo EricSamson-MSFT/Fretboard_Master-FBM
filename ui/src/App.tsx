@@ -4,11 +4,13 @@ import { AboutDialog } from "./components/AboutDialog";
 import { ChordPanel } from "./components/ChordPanel";
 import { DeleteInstrumentDialog } from "./components/DeleteInstrumentDialog";
 import { DiagramPanel } from "./components/DiagramPanel";
+import { FingeringPanel } from "./components/FingeringPanel";
 import { Fretboard } from "./components/Fretboard";
 import { InstrumentEditor } from "./components/InstrumentEditor";
 import { ScalePanel } from "./components/ScalePanel";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { buildChord, chordFromScale, voiceChord } from "./domain/chords";
+import { buildFingerings, fingeringSystems } from "./domain/fingerings";
 import { INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "./domain/instruments";
 import { playerLevels } from "./domain/playerLevels";
 import { formatPitch } from "./domain/pitch";
@@ -74,7 +76,15 @@ export default function App() {
   const selected = selectedPosition && describePitch(selectedPosition.pitch, degrees);
   const degreeName = chord ? t.chords.tone : t.theory.degree;
   const beginner = playerLevel === "beginner";
-  const practiceNotes = beginner ? degrees : undefined;
+  const fingering = !chord && enabled ? preferences.fingering : undefined;
+  const system = fingering?.system;
+  const patterns = useMemo(() => system ? buildFingerings(selectedInstrument, scale, system) : [],
+    [selectedInstrument, scale, system]);
+  const pattern = fingering && patterns[fingering.index];
+  const steps = pattern?.steps.filter(step => !preferences.hiddenDegrees.includes(step.degree)) ?? [];
+  const stepIndex = steps.findIndex(step =>
+    step.stringIndex === selectedPosition?.stringIndex && step.fret === selectedPosition.fret);
+  const practiceNotes = beginner && !fingering ? degrees : undefined;
   const selectedIndex = practiceNotes && selected?.degree ? practiceNotes.indexOf(selected.degree) : -1;
   const nextTone = practiceNotes?.[(selectedIndex + 1) % practiceNotes.length];
   const target = nextTone && (degreeDisplay === "notes"
@@ -284,6 +294,8 @@ export default function App() {
             hiddenDegrees={overlay.hiddenDegrees}
             degreeDisplay={degreeDisplay}
             showNotes={degrees ? !overlay.markersOnly : showNotes}
+            fingering={pattern}
+            showFingers={fingering?.showFingers}
             selectedPosition={selectedPosition}
             onPositionSelect={setSelectedPosition}
           />
@@ -304,10 +316,11 @@ export default function App() {
                   <div><dt>{t.pitch}</dt><dd>{formatPitch(selected.pitch)}</dd></div>
                   <div><dt>{t.string}</dt><dd>{selectedPosition.stringIndex + 1}</dd></div>
                   <div><dt>{t.fret}</dt><dd>{selectedPosition.fret}</dd></div>
+                  {stepIndex >= 0 && <div><dt>{t.fingering.finger}</dt><dd>{steps[stepIndex].finger}</dd></div>}
                   {!beginner && <div><dt>MIDI</dt><dd>{selectedPosition.pitch.midi}</dd></div>}
                 </dl>
               </>
-            ) : !target && (
+            ) : !target && !(beginner && pattern) && (
               <p className="panel-empty">{t.selectPosition}</p>
             )}
             {target && (
@@ -318,9 +331,25 @@ export default function App() {
                   : t.player.find(target)}
               </p>
             )}
+            {beginner && pattern && (
+              <p className="practice-tip" aria-live="polite">
+                <strong>{t.player.practice}</strong>
+                {stepIndex === steps.length - 1 ? t.fingering.complete : t.fingering.tryStep(
+                  steps[stepIndex + 1].stringIndex + 1, steps[stepIndex + 1].fret, steps[stepIndex + 1].finger,
+                )}
+              </p>
+            )}
           </aside>
         </section>
 
+        {!chord && enabled && (
+          <FingeringPanel
+            t={t} beginner={beginner} preferences={preferences} scale={scale}
+            systems={fingeringSystems(selectedInstrument, scale, playerLevel)}
+            patterns={patterns} steps={steps} selectedIndex={stepIndex}
+            onChange={setScale} onSelect={setSelectedPosition}
+          />
+        )}
         <DiagramPanel t={t} />
         <section className="bottom-panel" aria-label={t.details}>
           <div>

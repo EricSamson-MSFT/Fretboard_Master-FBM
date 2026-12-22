@@ -40,7 +40,8 @@ export function modeAllowed(level: PlayerLevel, family: FamilyId, index: number)
 function scaleAllowed(level: PlayerLevel, scale: ScalePreferences) {
   return levelOptions[level].families.some(family => family.id === scale.familyId)
     && modeAllowed(level, scale.familyId, scale.modeIndex)
-    && (level !== "beginner" || (!scale.markersOnly && scale.hiddenDegrees.length === 0));
+    && (level !== "beginner" || (!scale.markersOnly && scale.hiddenDegrees.length === 0 &&
+      (!scale.fingering || scale.fingering.system === "position")));
 }
 
 function qualityAllowed(level: PlayerLevel, quality: ChordQuality) {
@@ -102,7 +103,7 @@ export function musicForLevel(level: PlayerLevel, settings: MusicSettings): Musi
     ? scale.modeIndex : 0;
   return {
     scale: scaleAllowed(level, scale) ? scale : {
-      ...scale, familyId, modeIndex, markersOnly: false, hiddenDegrees: [],
+      ...scale, familyId, modeIndex, markersOnly: false, hiddenDegrees: [], fingering: undefined,
     },
     chord: chordForLevel(level, settings),
   };

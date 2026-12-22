@@ -109,7 +109,7 @@ main {
   background: var(--panel);
   box-shadow: var(--shadow);
 }
-.toolbar label, .fixed-tuning, .settings label, .scale-controls label, .diagram-panel label, .arpeggio label, .scale-summary .toggle {
+.toolbar label, .fixed-tuning, .settings label, .scale-controls label, .diagram-panel label, .fingering-panel label, .arpeggio label, .scale-summary .toggle {
   display: grid;
   gap: 6px;
   color: var(--muted);
@@ -163,7 +163,7 @@ select, input {
 .button.danger:hover { background: #991b1b; }
 .create-button { margin-inline-start: auto; }
 
-.scale-panel, .diagram-panel {
+.scale-panel, .diagram-panel, .fingering-panel {
   padding: 14px 16px;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -300,6 +300,22 @@ select, input {
 .diagram-panel [role="status"] { grid-column: 1 / -1; margin: 8px 0 0; font-size: 0.875rem; }
 .diagram-panel [role="status"]:empty { margin: 0; }
 .diagram-panel :disabled, .arpeggio :disabled { cursor: default; opacity: 0.6; }
+
+.fingering-panel, .step-controls, .fingering-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.fingering-panel { align-items: end; font-size: 0.875rem; }
+.fingering-panel label { min-width: 0; max-width: 100%; }
+.fingering-panel select { font-size: 0.875rem; }
+.fingering-panel p { margin: 0; align-self: center; flex: 1 1 240px; color: var(--muted); }
+.step-controls { margin-inline-start: auto; gap: 8px; font-variant-numeric: tabular-nums; }
+.step-controls .button { min-width: 40px; }
+.step-controls :disabled { opacity: 0.6; cursor: default; }
+.fingering-info { flex-basis: 100%; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 10px; }
+.fingering-info span { font-size: 0.8rem; color: var(--muted); }
 
 .workspace {
   display: grid;
