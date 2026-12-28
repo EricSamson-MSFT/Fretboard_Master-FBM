@@ -1,13 +1,23 @@
 name: macOS universal
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted Mac (both build the same universal application)
+        type: choice
+        options:
+          - macos-26-intel
+          - macos-latest
+        default: macos-26-intel
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner == 'macos-latest' && 'macos-latest' || 'macos-26-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
