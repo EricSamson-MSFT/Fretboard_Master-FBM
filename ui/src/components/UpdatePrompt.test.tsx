@@ -36,9 +36,11 @@ it("checks once, waits for the editor, and releases a declined update without do
 it("only installs the offered update after consent and allows retry after an error", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const install = vi.fn().mockRejectedValueOnce(new Error("Invalid signature")).mockResolvedValueOnce(undefined);
+  const restart = vi.fn();
   mockIPC((command, args) => {
     if (command === "plugin:updater|check") return available;
     if (command === "plugin:updater|download_and_install") return install(args);
+    if (command === "restart_after_update") return restart();
   });
   render(<UpdatePrompt t={messages.en} defer={false} />);
   const button = await screen.findByRole("button", { name: "Install update" });
@@ -46,9 +48,11 @@ it("only installs the offered update after consent and allows retry after an err
   await userEvent.click(button);
   expect(await screen.findByRole("alert")).toHaveTextContent("could not be installed");
   expect(install).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ rid: available.rid }));
+  expect(restart).not.toHaveBeenCalled();
   await userEvent.click(button);
   expect(install).toHaveBeenCalledTimes(2);
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(restart).toHaveBeenCalledOnce();
 });
 
 it("keeps the workspace usable when the startup check fails offline", async () => {

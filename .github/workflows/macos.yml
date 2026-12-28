@@ -1,0 +1,58 @@
+name: macOS universal
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --workspace --locked
+      - name: Build ad-hoc signed application and disk image
+        run: npm run tauri -- build --ci --target universal-apple-darwin -- --locked
+      - name: Verify both architectures and prepare the updater archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          base="Fretboard.Master_${version}_universal"
+          bundle=target/universal-apple-darwin/release/bundle
+          app="Fretboard Master.app"
+          mkdir -p target/macos "$RUNNER_TEMP/verify-app"
+          verify_app() {
+            local plist="$1/Contents/Info.plist"
+            test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$version"
+            test "$(plutil -extract CFBundleIdentifier raw "$plist")" = com.ericsamson.fretboardmaster
+            lipo "$1/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")" -verify_arch arm64 x86_64
+            codesign --verify --deep --strict --verbose=2 "$1"
+          }
+          verify_app "$bundle/macos/$app"
+          cp "$bundle"/dmg/*.dmg "target/macos/$base.dmg"
+          hdiutil verify "target/macos/$base.dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/fbm-dmg" "target/macos/$base.dmg"
+          trap 'hdiutil detach "$RUNNER_TEMP/fbm-dmg"' EXIT
+          verify_app "$RUNNER_TEMP/fbm-dmg/$app"
+          COPYFILE_DISABLE=1 tar -czf "target/macos/$base.app.tar.gz" -C "$bundle/macos" "$app"
+          tar -xzf "target/macos/$base.app.tar.gz" -C "$RUNNER_TEMP/verify-app"
+          verify_app "$RUNNER_TEMP/verify-app/$app"
+          cd target/macos
+          shasum -a 256 "$base.dmg" "$base.app.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fbm-macos-${{ github.sha }}
+          path: target/macos/
+          if-no-files-found: error
+          retention-days: 7

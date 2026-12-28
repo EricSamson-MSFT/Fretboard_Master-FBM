@@ -16,6 +16,10 @@ node_modules/
 !.env.example
 *.key
 
+# Local FBM profile copies and SQLite sidecars
+FBM.db*
+FBM.dev.db*
+
 # OS / editor
 .DS_Store
 Thumbs.db

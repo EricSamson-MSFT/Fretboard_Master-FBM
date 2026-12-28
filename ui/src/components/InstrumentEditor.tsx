@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FretboardAppearance, InstrumentConfiguration } from "../domain/models";
 import { createCustomInstrument, instrumentKinds, standardPitches, validateInstrumentInput } from "../domain/instruments";
 import type { Messages } from "../i18n";
+import { desktopStorage } from "../state/desktopStorage";
 
 interface InstrumentEditorProps {
   t: Messages;
@@ -21,6 +22,7 @@ export function InstrumentEditor({ t, initialInstrument, onClose, onSave }: Inst
   const [openPitches, setOpenPitches] = useState(() =>
     standardPitches(kind, stringCount) ?? initialInstrument.strings.map(string => string.openPitchName));
   const [errors, setErrors] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
@@ -36,7 +38,7 @@ export function InstrumentEditor({ t, initialInstrument, onClose, onSave }: Inst
       nextKind === kind ? current[index] ?? "" : ""));
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const pitches = stringCount === openPitches.length ? openPitches : [];
     const validation = validateInstrumentInput(name, pitches, fretCount, t.validation);
@@ -45,10 +47,13 @@ export function InstrumentEditor({ t, initialInstrument, onClose, onSave }: Inst
       return;
     }
     const instrument = createCustomInstrument(name, pitches, fretCount, appearance, kind);
+    setSaving(true);
     try {
       onSave(instrument);
+      await desktopStorage?.flush();
     } catch (error) {
       console.error(t.saveError, error);
+      setSaving(false);
       setErrors([t.saveError]);
       return;
     }
@@ -60,9 +65,10 @@ export function InstrumentEditor({ t, initialInstrument, onClose, onSave }: Inst
       ref={dialogRef}
       className="instrument-dialog"
       aria-labelledby="instrument-editor-title"
+      onCancel={event => { if (saving) event.preventDefault(); }}
       onClose={onClose}
     >
-      <form noValidate onSubmit={submit}>
+      <form noValidate onSubmit={submit} inert={saving}>
         <div className="dialog-header">
           <div>
             <p className="eyebrow">{t.setup}</p>

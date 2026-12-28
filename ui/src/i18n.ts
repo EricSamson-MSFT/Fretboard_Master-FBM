@@ -25,6 +25,11 @@ export function resolveLanguage(value: unknown): Language {
 
 const en = {
   workspace: "Instrument workspace",
+  storage: {
+    load: "FBM could not open or import your saved profile. Your original data was not replaced. Check disk space and file access, then try again.",
+    save: "FBM could not save your latest changes. Close other copies of FBM and check disk space. Reloading will restore the last saved profile.",
+    reload: "Reload saved profile",
+  },
   voicing: {
     title: "Voicing", close: "Close", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 & 4",
     shape: "Chord shape", guide: "Choose a shape to see the grip. Frets from low to high: × mute, 0 open.",
@@ -153,6 +158,11 @@ export const messages: Record<Language, Messages> = {
   en,
   fr: {
     workspace: "Espace de travail",
+    storage: {
+      load: "FBM n’a pas pu ouvrir ou importer votre profil. Les données d’origine n’ont pas été remplacées. Vérifiez l’espace disque et les droits d’accès, puis réessayez.",
+      save: "FBM n’a pas pu enregistrer vos dernières modifications. Fermez les autres instances de FBM et vérifiez l’espace disque. Le rechargement rétablira le dernier profil enregistré.",
+      reload: "Recharger le profil enregistré",
+    },
     voicing: {
       title: "Disposition", close: "Serrée", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 et 4",
       shape: "Position d’accord", guide: "Choisissez une position. Cases du grave à l’aigu : × corde muette, 0 à vide.",
@@ -281,6 +291,11 @@ export const messages: Record<Language, Messages> = {
   },
   es: {
     workspace: "Espacio de trabajo",
+    storage: {
+      load: "FBM no pudo abrir o importar tu perfil. Los datos originales no se han sustituido. Comprueba el espacio en disco y los permisos y vuelve a intentarlo.",
+      save: "FBM no pudo guardar los últimos cambios. Cierra las demás instancias de FBM y comprueba el espacio en disco. Al recargar se restaurará el último perfil guardado.",
+      reload: "Recargar perfil guardado",
+    },
     voicing: {
       title: "Disposición", close: "Cerrada", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 y 4",
       shape: "Posición del acorde", guide: "Elige una posición. Trastes de grave a agudo: × silenciar, 0 al aire.",
@@ -409,6 +424,11 @@ export const messages: Record<Language, Messages> = {
   },
   de: {
     workspace: "Instrumentenansicht",
+    storage: {
+      load: "FBM konnte dein Profil nicht öffnen oder importieren. Die ursprünglichen Daten wurden nicht ersetzt. Prüfe Speicherplatz und Zugriffsrechte und versuche es erneut.",
+      save: "FBM konnte die letzten Änderungen nicht speichern. Schließe andere FBM-Instanzen und prüfe den Speicherplatz. Beim Neuladen wird das zuletzt gespeicherte Profil wiederhergestellt.",
+      reload: "Gespeichertes Profil neu laden",
+    },
     voicing: {
       title: "Voicing", close: "Enge Lage", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 und 4",
       shape: "Akkordgriff", guide: "Wähle einen Griff. Bünde von tief nach hoch: × dämpfen, 0 leere Saite.",
@@ -537,6 +557,11 @@ export const messages: Record<Language, Messages> = {
   },
   it: {
     workspace: "Area di lavoro",
+    storage: {
+      load: "FBM non ha potuto aprire o importare il profilo. I dati originali non sono stati sostituiti. Controlla lo spazio su disco e le autorizzazioni, poi riprova.",
+      save: "FBM non ha potuto salvare le ultime modifiche. Chiudi le altre istanze di FBM e controlla lo spazio su disco. Ricaricando verrà ripristinato l’ultimo profilo salvato.",
+      reload: "Ricarica profilo salvato",
+    },
     voicing: {
       title: "Disposizione", close: "Stretta", drop2: "Drop 2", drop3: "Drop 3", drop24: "Drop 2 e 4",
       shape: "Posizione dell’accordo", guide: "Scegli una posizione. Tasti dal grave all’acuto: × muta, 0 a vuoto.",

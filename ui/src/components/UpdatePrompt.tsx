@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import type { Messages } from "../i18n";
+import { desktopStorage } from "../state/desktopStorage";
 
 function releaseUpdate(update: Update) {
   void update.close().catch((error) => console.error("Could not release update resources:", error));
@@ -42,7 +44,10 @@ export function UpdatePrompt({ t, defer }: { t: Messages; defer: boolean }) {
     if (!update || installing) return;
     setPhase("installing");
     try {
+      await desktopStorage?.flush();
       await update.downloadAndInstall(undefined, { timeout: 120_000, restartAfterInstall: true });
+      // Windows exits into its installer; macOS returns after replacing the app bundle.
+      await invoke("restart_after_update");
       dialog.current?.close();
     } catch (error) {
       console.error("Could not install the FBM update:", error);

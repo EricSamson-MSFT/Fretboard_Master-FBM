@@ -403,10 +403,7 @@ export default function App() {
           t={t}
           initialInstrument={selectedInstrument}
           onClose={() => setActiveDialog(null)}
-          onSave={(instrument) => {
-            saveCustomInstrument(instrument);
-            selectInstrument(instrument);
-          }}
+          onSave={saveCustomInstrument}
         />
       )}
     </div>

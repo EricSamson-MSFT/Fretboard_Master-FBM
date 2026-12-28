@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import { requiredUpgrade } from "../domain/playerLevels";
 import type { Messages } from "../i18n";
 import { useAppStore } from "../state/appStore";
+import { desktopStorage } from "../state/desktopStorage";
 
 export function DiagramPanel({ t }: { t: Messages }) {
   const { diagrams, playerLevel, saveDiagram, loadDiagram, deleteDiagram } = useAppStore();
   const [name, setName] = useState("");
   const [selected, setSelected] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<"saved" | "loaded" | "removed" | "duplicate" | "required" | "failed" | null>(null);
   const text = t.diagrams;
   const diagram = diagrams.find(item => item.name === selected);
@@ -20,26 +22,32 @@ export function DiagramPanel({ t }: { t: Messages }) {
     setStatus(null);
   }
 
-  function perform(action: "saved" | "loaded" | "removed") {
+  async function perform(action: "saved" | "loaded" | "removed") {
     setConfirmDelete(false);
+    setBusy(true);
     try {
       if (action === "saved") {
         const title = name.trim();
         if (!title) return setStatus("required");
         if (diagrams.some(item => item.name === title)) return setStatus("duplicate");
         saveDiagram(title);
+        await desktopStorage?.flush();
         setSelected(title);
         setName("");
       } else if (action === "loaded") {
         loadDiagram(selected);
+        await desktopStorage?.flush();
       } else {
         deleteDiagram(selected);
+        await desktopStorage?.flush();
         setSelected("");
       }
       setStatus(action);
     } catch (error) {
       console.error(text.failed, error);
       setStatus("failed");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -49,7 +57,7 @@ export function DiagramPanel({ t }: { t: Messages }) {
   }
 
   return (
-    <section className="diagram-panel" aria-label={text.title}>
+    <section className="diagram-panel" aria-label={text.title} inert={busy}>
       <form onSubmit={save}>
         <label>
           {text.name}

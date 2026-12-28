@@ -1,6 +1,6 @@
 # Fretboard Master
 
-An offline Windows desktop app for exploring guitar and bass fretboards.
+An offline Windows and macOS desktop app for exploring guitar and bass fretboards.
 
 ## Install on Windows x64
 
@@ -8,9 +8,15 @@ Download the **setup.exe** or **.msi** installer from [GitHub Releases](https://
 
 To uninstall, open **Windows Settings → Apps → Installed apps**, find **Fretboard Master** and choose **Uninstall**.
 
+## Install on macOS (Apple Silicon and Intel)
+
+Download the universal **.dmg** from [GitHub Releases](https://github.com/EricSamson-MSFT/Fretboard_Master-FBM/releases/latest) on macOS 13.3 or newer. Open the disk image and drag **Fretboard Master** into Applications. The `.app.tar.gz` archive is for automatic updates, not manual installation.
+
+**This Mac build is ad-hoc signed, not Developer ID signed or notarized by Apple.** macOS may block first launch. To uninstall, quit FBM and move the app from Applications to the Trash.
+
 ## Code signing policy
 
-FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.5.0 installers have Tauri updater signatures, not Windows Authenticode signatures. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
+FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.5.1 Windows installers and macOS update archive have Tauri updater signatures. These do not replace Windows Authenticode or Apple Developer ID signing. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
 
 - Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 - Author, reviewer of external contributions, and signing approver: [Erix (repository owner)](https://github.com/EricSamson-MSFT). Signing requires manual approval of the reviewed source and GitHub-hosted build. The certificate identifies SignPath Foundation, not the app author.
@@ -117,6 +123,21 @@ FBM looks for the same spacing in playable registers, using one string per tone 
 
 Enter a unique **Diagram name** and select **Save diagram**. Choose a saved diagram and **Load** to restore the instrument, neck finish, view, filters, fingering system, pattern, finger labels, inversion, voicing, octave shifts, chord shape, arpeggio direction and selected position. Language, theme, handedness and degree notation remain your current settings. Diagrams stay on this device. **Delete** requires confirmation.
 
+## Local data and backups
+
+The desktop app stores your profile in **SQLite**, bundled with FBM. No database server, Office installation or account is needed. Find `FBM.db` in:
+
+- Windows: `%LOCALAPPDATA%\com.ericsamson.fretboardmaster`
+- macOS: `~/Library/Application Support/com.ericsamson.fretboardmaster`
+
+**Upgrading from v0.5.0 or earlier:** Start the updated app under the same Windows account, without clearing WebView2 data. On first launch FBM copies your existing preferences, instruments, tunings, diagrams and workspace into SQLite. It verifies the import before committing. The original WebView profile stays untouched as a recovery copy; it is not kept in sync. Subsequent launches use the database, so a deleted instrument or diagram will not reappear on restart.
+
+**Back up or move a profile:** Close all FBM windows before copying `FBM.db`. To restore it, close FBM on the destination, back up any existing database, and place the copy in the destination user's FBM app data folder. Use a compatible app version. Restoring replaces the destination profile; it does not merge libraries. Do not edit or delete individual WebView2 or SQLite journal files.
+
+If opening or importing a profile fails, FBM stops instead of saving a blank profile. Check free space and file permissions, close other copies of FBM, then choose **Reload saved profile**. After a save error, reloading returns to the last committed state; unsaved changes may be lost.
+
+Browser previews still use their own origin's `localStorage`. Desktop development builds use `FBM.dev.db` so testing does not replace an installed profile.
+
 ## App updates
 
 The packaged desktop app checks GitHub for a newer stable version once at startup. The fretboard works offline and does not wait for the check. **Later** or Escape skips the update until next launch. **Install update** downloads the matching installer, verifies its signature and version, and restarts the app. No GitHub account is needed.
@@ -129,9 +150,9 @@ The app uses Rust, [Tauri 2](https://tauri.app), React, TypeScript, Vite, Zustan
 
 ### Prerequisites
 
-1. Rust stable with the MSVC toolchain and Visual Studio Build Tools with the **Desktop development with C++** workload
+1. Rust stable. On Windows use MSVC and Visual Studio Build Tools with the **Desktop development with C++** workload. On macOS install Xcode Command Line Tools.
 2. Node.js 22.22.2+, 24.15.0+, or 26+ with npm
-3. WebView2 (included with current Windows 10/11)
+3. WebView2 on Windows (included with current Windows 10/11)
 
 ### Getting started
 
@@ -150,13 +171,23 @@ npm run dev
 | Format and lint | `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` |
 | Regenerate icons | `npm run icons` |
 
-### Publishing an update (Windows x64 maintainers)
+### Publishing a Windows and macOS update
 
 For SignPath enrollment, unsigned rehearsals and Authenticode releases, follow the [SignPath instructions](.github/signpath/README.md). **Do not rebuild signed installers locally.** The procedure below produces updater signatures only.
 
 1. Set the same new stable `X.Y.Z` version in `package.json` and its lockfile, the Cargo workspace and its lockfile, and `src-tauri/tauri.conf.json`.
-2. Run `npm run release:windows` on the signing machine. It uses the Tauri key pair `%USERPROFILE%\.tauri\fbm-updater.key` and `fbm-updater.key.pub`. Keep a secure backup outside the checkout. Never publish the private key or replace it for an ordinary release.
-3. Attach **both installers and `latest.json`** from `target/release/fbm-vX.Y.Z/` to a draft GitHub release tagged `vX.Y.Z`. Keep the filenames unchanged and publish it as the latest stable release after all three uploads finish. The manifest embeds both installer signatures.
+2. Push the reviewed release commit. Run the [macOS universal workflow](.github/workflows/macos.yml) on that commit. The hosted Mac checks both architectures and the ad-hoc signatures in the app, DMG and updater archive. It never receives FBM's updater private key.
+3. On the Windows signing machine, check out the same clean commit. Verify the successful workflow run's `headSha` matches `git rev-parse HEAD`, then download and check its files against the hashes printed in the run log:
+
+   ```powershell
+   $sha = git rev-parse HEAD
+   gh run download <RUN_ID> -n "fbm-macos-$sha" -D ".\target\macos\$sha"
+   Get-FileHash ".\target\macos\$sha\*"
+   npm run release:windows -- --include-macos
+   ```
+
+4. The release script uses the Tauri key pair `%USERPROFILE%\.tauri\fbm-updater.key` and `fbm-updater.key.pub`. Keep a secure backup outside the checkout. Never publish the private key or replace it for an ordinary release.
+5. Attach **the EXE, MSI, DMG, `.app.tar.gz` and `latest.json`** from `target/release/fbm-vX.Y.Z/` to a draft GitHub release tagged `vX.Y.Z`. Verify all five uploads and the version-bound updater signatures before publishing as latest stable. Both Darwin architectures use the same archive. Omitting `--include-macos` produces a Windows-only feed.
 
 `npm run tauri build` alone is for local installer builds, not publishing updates. Tauri updater signatures do not replace Windows Authenticode signing.
 
@@ -168,7 +199,7 @@ src-tauri/           Tauri application commands and window configuration
 ui/
   src/
     components/      SVG and configuration UI components
-    domain/          Pitch, instrument, and persistence modules
+    domain/          Pitch, instrument, and legacy data validation modules
     state/           Zustand application store
     test/            Vitest and React Testing Library setup
 ```

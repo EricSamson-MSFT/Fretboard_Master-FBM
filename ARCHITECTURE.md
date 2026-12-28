@@ -2,9 +2,9 @@
 
 ## Frontend
 
-- `ui/src/domain` contains framework-independent models, pitch calculations, instrument presets, validation, and JSON persistence.
+- `ui/src/domain` contains framework-independent models, pitch calculations, instrument presets and validation.
 - `ui/src/components` contains React rendering components, including the SVG fretboard and instrument editor.
-- `ui/src/state/appStore.ts` owns active UI state and persists it with Zustand.
+- `ui/src/state/appStore.ts` owns active UI state. Zustand uses the desktop SQLite adapter in Tauri and browser storage in standalone previews.
 - `ui/src/i18n.ts` defines the supported languages and bundled, typed translations. The store saves the language code, not translated labels. Preset names are looked up by ID at render time; user-entered names and pitch data are never translated.
 - `ui/src/styles.css` contains the responsive desktop layout and theme system.
 
@@ -20,7 +20,7 @@ The frontend is built with Vite and React. Tauri serves the production build or 
 - **Player level**: `ui/src/domain/playerLevels.ts` defines the available families, relative modes and chord qualities. The store keeps scale and chord preferences per level while the active instrument, tuning and view remain global. A fresh store starts in Beginner; persisted profiles without a level retain Advanced. The diagram library checks the active musical view against the same level rules before loading. Hidden background settings are adapted to the current level without mutating the saved diagram.
 - **Instrument geometry**: Tunings are stored low to high. The diagram renders the player's view (highest string at the top) without changing string indices or sorting custom tunings by pitch. Handedness is a global view preference: it mirrors horizontal coordinates and keyboard traversal, never the instrument data or text glyphs.
 - **Instrument type and tuning**: `isPreset` distinguishes built-in instruments from user instruments. `kind` identifies guitar, bass, or Other (`custom`, including older saves). Type and string count determine tuning defaults. Applying a preset to a user instrument replaces only the active strings, not the saved definition. Diagrams can store a `tuningPresetId` so the correct tuning is applied before reconstructing the selected pitch.
-- **Persistence**: Zustand persists active preferences, custom instruments and named `FretboardDiagram` snapshots in local storage. Snapshots reference instruments by ID and store musical settings and string/fret coordinates, not screen coordinates or translated labels. Loading recomputes the selected pitch and preserves global user preferences. Confirmed custom instrument deletion removes its diagrams by instrument ID and selects a fallback preset in one store update, rolling back if persistence fails.
+- **Persistence**: Diagram snapshots reference instruments by ID and store musical settings and string/fret coordinates, not screen coordinates or translated labels. Loading recomputes the selected pitch and preserves global preferences. Confirmed instrument deletion removes its diagrams and selects a fallback preset in one transaction.
 - **Scale fingerings**: `ui/src/domain/fingerings.ts` generates ordered physical positions with a degree, index-finger fret and fretting finger. One-octave paths minimize total hand movement, breaking ties by fewer same-finger slides. They cross adjacent strings with at most two frets of movement per step. Bass 1-2-4 uses a three-fret hand span. Three-notes-per-string paths require a complete run across every string. CAGED transposes five per-string windows around the parent major chord. All use the actual open MIDI pitches and neck limits.
 - **Fingering preferences**: A level's scale preferences and diagrams store only the optional system, pattern index and finger-label toggle. Omission means full neck, including older diagrams. The store checks compatibility when the scale or instrument changes. The SVG and stepper filter the same positions by degree after generation. The stored selection remains a physical position, not a finger assignment.
 - **Voicings**: `voiceChord` rotates the chord to the requested sounding bass, spaces the original voices across octaves, omits filtered degrees and applies per-degree octave shifts. It sorts by sounding MIDI while retaining each degree's spelling. The full-neck arpeggio closes above the highest voice. Missing voicing and shape settings in older diagrams mean close spacing and full neck.
@@ -29,9 +29,15 @@ The frontend is built with Vite and React. Tauri serves the production build or 
 
 ## Native layer
 
+`src-tauri/src/database.rs` exposes only `load_profile` and `save_profile`, not SQL or arbitrary paths. The bundled SQLite engine uses `FBM.db` under Tauri's app-local data directory (`FBM.dev.db` for debug builds). Schema version 1 stores a singleton settings JSON object and revision, ordered custom instrument rows keyed by ID, and ordered diagram rows keyed by name with an instrument ID. JSON preserves nested domain values and distinguishes the active tuning from the saved custom instrument.
+
+`ui/src/state/desktopStorage.ts` reads SQLite before React mounts. Only an uninitialized database permits migration from `fretboard-master.app.v1` (Zustand version 0) or the older standalone `fbm.instruments.v1` list. The normal store merge supplies missing fields and applies the legacy level and notation rules. A first write creates the schema and verifies the reconstructed profile in one transaction. It never clears the source. Unknown schemas, invalid imports and database errors do not trigger a reset.
+
+Desktop saves run in order, each checking the previous revision under an immediate transaction. A failed write stops the queue and shows a recovery screen instead of letting later snapshots overwrite the last commit. Library actions wait for persistence before reporting success. Normal window close and updater installation also wait for pending writes.
+
 `src-tauri` hosts the desktop app and Tauri's updater plugin. Production desktop builds check GitHub's `releases/latest/download/latest.json` on startup. Browser previews and development builds skip the check. The Rust comparator requires a newer stable version, ignoring build metadata. The main window can check for updates, close the update resource, and request a verified download and installation.
 
-`UpdatePrompt` defers the prompt while the instrument editor or About dialog is open. Only explicit consent calls `downloadAndInstall` on the checked update. The native plugin uses the pinned public key and requires the signed version to match the manifest. `scripts/build-release.mjs` stages separate `windows-x86_64-nsis` and `windows-x86_64-msi` entries so the installer type is preserved.
+`UpdatePrompt` defers the prompt while another dialog is open. Only explicit consent calls `downloadAndInstall` on the checked update. The native plugin uses the pinned public key and requires the signed version to match the manifest. Windows exits into its installer, while macOS returns after replacing the app and requests a restart. `scripts/build-release.mjs` preserves the installer type through separate `windows-x86_64-nsis` and `windows-x86_64-msi` entries. With `--include-macos`, `darwin-aarch64` and `darwin-x86_64` both reference the locally signed universal application archive, not the DMG.
 
 ## Windows signing
 

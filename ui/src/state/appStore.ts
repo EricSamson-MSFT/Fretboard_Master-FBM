@@ -8,6 +8,7 @@ import type { ChordPreferences } from "../domain/chords";
 import { buildScale, scaleFamilies, type DegreeDisplay, type ScalePreferences } from "../domain/scales";
 import { fitVoicing, isPlayerLevel, musicForLevel, requiredUpgrade, type MusicSettings, type PlayerLevel } from "../domain/playerLevels";
 import type { Language } from "../i18n";
+import { desktopStorage } from "./desktopStorage";
 
 interface FretboardDiagram extends MusicSettings {
   name: string;
@@ -18,8 +19,7 @@ interface FretboardDiagram extends MusicSettings {
   position: Pick<FretPosition, "stringIndex" | "fret"> | null;
 }
 
-// Zustand updates memory before synchronous localStorage writes. Roll back
-// the entire change if the instrument or diagram library can't be persisted.
+// Browser preview writes are synchronous. Desktop writes use SQLite transactions.
 function updateLibrary(
   set: (state: Partial<AppState>) => void,
   previous: AppState,
@@ -92,7 +92,7 @@ interface AppState extends MusicSettings {
 }
 
 export const useAppStore = create<AppState>()(
-  persist(
+  persist<AppState, [], [], unknown>(
     (set, get) => ({
       instrumentId: INSTRUMENT_PRESETS[0].id,
       selectedInstrument: INSTRUMENT_PRESETS[0],
@@ -117,13 +117,16 @@ export const useAppStore = create<AppState>()(
         const selectedInstrument = applyTuning(state.selectedInstrument, tuning);
         return { ...instrumentSelection(selectedInstrument, state), appearance: state.appearance };
       }),
-      saveCustomInstrument: (instrument) =>
-        set((state) => ({
+      saveCustomInstrument: (instrument) => {
+        const state = get();
+        updateLibrary(set, state, {
+          ...instrumentSelection(instrument, state),
           customInstruments: [
             ...state.customInstruments.filter((item) => item.id !== instrument.id),
             instrument,
           ],
-        })),
+        });
+      },
       deleteCustomInstrument: (id) => {
         const state = get();
         const instrument = state.selectedInstrument;
@@ -226,6 +229,10 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "fretboard-master.app.v1",
+      ...(desktopStorage && { storage: desktopStorage, skipHydration: true }),
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) console.error("Could not restore the FBM profile:", error);
+      },
       merge: (saved, current) => {
         if (!saved || typeof saved !== "object") return current;
         // Before levels were introduced all controls were available.
@@ -244,3 +251,10 @@ export const useAppStore = create<AppState>()(
     },
   ),
 );
+
+export async function initializeProfile(onFailure: (error: unknown) => void) {
+  if (!desktopStorage) return;
+  await useAppStore.persist.rehydrate();
+  if (!useAppStore.persist.hasHydrated()) throw new Error("Could not load the saved FBM profile");
+  await desktopStorage.start(useAppStore.getState(), onFailure);
+}
