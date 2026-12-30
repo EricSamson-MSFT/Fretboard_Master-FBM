@@ -23,7 +23,7 @@ This is a pre-enrollment integration, not evidence of a certificate or an endors
 
 ## Produce a signed release
 
-1. Set matching stable versions in npm, Tauri and the Cargo workspace, including both lockfiles. Push the reviewed release commit to `main`. Run **Windows SignPath** on `main` with signing enabled. Check the commit, workflow, artifact paths and version in SignPath before approving **each** request. Each waits up to one hour. A missing, invalid, untimestamped or unexpected certificate stops the process.
+1. Set matching stable versions in npm, Tauri and the Cargo workspace, including both lockfiles. Push the reviewed release commit to `main`. Run **Windows SignPath** on `main` with signing enabled. This starts a universal Mac build in parallel; unsigned rehearsals remain Windows-only. Check the commit, workflow, artifact paths and version in SignPath before approving **each** request. Each waits up to one hour. A missing, invalid, untimestamped or unexpected certificate stops the process.
 2. On the trusted Windows x64 signing PC, use PowerShell 7, GitHub CLI, a clean checkout of that exact commit, `npm ci` and the original FBM updater key pair. Start with a fresh `target\signpath` directory. Obtain the run ID from the successful workflow and the certificate fingerprint from your trusted SignPath configuration.
 
    ```powershell
@@ -39,10 +39,15 @@ This is a pre-enrollment integration, not evidence of a certificate or an endors
    if (Test-Path .\target\signpath\signed-installers) { throw 'Use a fresh download directory' }
    gh run download $run -n "fbm-signed-$version-$sha" -D .\target\signpath\signed-installers
    if ($LASTEXITCODE -ne 0) { throw 'Signed download failed' }
-   npm run release:signpath
+   if (Test-Path ".\target\macos\$sha") { throw 'Use a fresh Mac download directory' }
+   gh run download $run -n "fbm-macos-$sha" -D ".\target\macos\$sha"
+   if ($LASTEXITCODE -ne 0) { throw 'Mac download failed' }
+   Get-FileHash ".\target\macos\$sha\*"
+   # Compare with the SHA-256 values in the Mac job before continuing.
+   npm run release:signpath -- --include-macos
    if ($LASTEXITCODE -ne 0) { throw 'Release preparation failed' }
    ```
 
-3. This verifies both installers again and signs the final bytes with the original Tauri key and `--app-version`. **Do not run `release:windows` here**: it rebuilds without Authenticode. Smoke-test both installation types, the installed app's publisher and the updater on clean Windows machines. Attach only the EXE, MSI and `latest.json` from `target\signpath\fbm-vX.Y.Z` to the corresponding draft release. Check hashes, updater signatures, policy link and tag before publishing as latest stable.
+3. This verifies both Windows installers again and signs the final update files with the original Tauri key and `--app-version`. **Do not run `release:windows` here**: it rebuilds without Authenticode. Smoke-test both installation types, the installed app's publisher and the updater on clean Windows machines. Attach the EXE, MSI, DMG, `.app.tar.gz` and `latest.json` from `target\signpath\fbm-vX.Y.Z` to the corresponding draft release. Check hashes, updater signatures, policy link and tag before publishing as latest stable.
 
 If a request fails, do not substitute rehearsal artifacts or rebuild locally. Investigate and restart the workflow. Use a fresh download directory for retries; do not mix artifacts from different runs.

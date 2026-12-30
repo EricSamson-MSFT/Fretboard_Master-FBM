@@ -1,7 +1,7 @@
 # Run with PowerShell 7 on Windows x64. Tauri calls Hook once per signing target.
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Prepare', 'Package', 'Verify', 'Hook')]
+    [ValidateSet('Collect', 'Prepare', 'Package', 'Verify', 'Hook')]
     [string] $Stage,
     [string] $FilePath
 )
@@ -42,7 +42,16 @@ function Assert-Signed([string] $Path) {
         !$signature.TimeStamperCertificate -or $signature.SignerCertificate.GetCertHashString('SHA256') -ne $pin) {
         throw "Missing or untrusted timestamped SignPath signature: $Path ($($signature.Status))"
     }
+
     Assert-Product $Path
+}
+
+function Copy-Installer([string] $Bundle, [string] $Suffix, [string] $OutputDir) {
+    $file = Join-Path $root "target\release\bundle\$Bundle\Fretboard Master_${version}_x64$Suffix"
+    Assert-Product $file
+    $asset = Join-Path $OutputDir "Fretboard.Master_${version}_x64$Suffix"
+    Copy-Item -LiteralPath $file -Destination $asset
+    Get-FileHash -LiteralPath $asset -Algorithm SHA256 | Format-List Hash, Path
 }
 
 if ($Stage -eq 'Hook') {
@@ -76,6 +85,14 @@ if ($Stage -eq 'Hook') {
 
 Set-Location $root
 $assets = [ordered]@{ nsis = '-setup.exe'; msi = '_en-US.msi' }
+if ($Stage -eq 'Collect') {
+    $output = Join-Path $root 'target\windows'
+    New-Item -ItemType Directory -Path $output -Force | Out-Null
+    foreach ($bundle in $assets.Keys) {
+        Copy-Installer $bundle $assets[$bundle] $output
+    }
+    return
+}
 if ($Stage -eq 'Verify') {
     foreach ($suffix in $assets.Values) {
         Assert-Signed (Join-Path $work "signed-installers\Fretboard.Master_${version}_x64$suffix")
@@ -95,10 +112,7 @@ foreach ($bundle in $assets.Keys) {
     $env:FBM_BUNDLE = $bundle
     & node .\node_modules\@tauri-apps\cli\tauri.js bundle --ci --bundles $bundle --config $overrides
     if ($LASTEXITCODE -ne 0) { throw "Tauri $bundle packaging failed." }
-    $suffix = $assets[$bundle]
-    $file = Join-Path $root "target\release\bundle\$bundle\Fretboard Master_${version}_x64$suffix"
-    Assert-Product $file
-    Copy-Item -LiteralPath $file -Destination (Join-Path $output "Fretboard.Master_${version}_x64$suffix")
+    Copy-Installer $bundle $assets[$bundle] $output
 }
 
 # NSIS may ignore an unsuccessful uninstaller finalizer. Require every hook to have completed.

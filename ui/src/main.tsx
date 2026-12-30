@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
+import { AppTitleBar } from "./components/AppTitleBar";
 import { messages, resolveLanguage } from "./i18n";
 import { initializeProfile, useAppStore } from "./state/appStore";
 import { desktopStorage } from "./state/desktopStorage";
@@ -15,11 +16,13 @@ function storageError(error: unknown, duringSave: boolean) {
   document.documentElement.lang = language;
   const text = messages[language].storage;
   root.render(
-    <main>
-      <h1>Fretboard Master</h1>
-      <p className="error-panel" role="alert">{duringSave ? text.save : text.load}</p>
-      <button className="button primary" type="button" onClick={() => location.reload()}>{text.reload}</button>
-    </main>,
+    <>
+      <AppTitleBar t={messages[language]} />
+      <main>
+        <p className="error-panel" role="alert">{duringSave ? text.save : text.load}</p>
+        <button className="button primary" type="button" onClick={() => location.reload()}>{text.reload}</button>
+      </main>
+    </>,
   );
 }
 

@@ -95,8 +95,12 @@ function parentIntervals(tonic: Tonality, family: FamilyId) {
 }
 
 export function intervalBetween(tonic: string, note: string): Interval {
-  const interval = TonalInterval.get(Note.distance(tonic, note));
-  if (interval.empty) throw new RangeError(`Invalid interval: ${tonic} to ${note}`);
+  return describeInterval(Note.distance(tonic, note));
+}
+
+export function describeInterval(name: string): Interval {
+  const interval = TonalInterval.get(name);
+  if (interval.empty) throw new RangeError(`Invalid interval: ${name}`);
   const alteration = (interval.alt < 0 ? "b" : "#").repeat(Math.abs(interval.alt));
   return {
     diatonicName: interval.name,

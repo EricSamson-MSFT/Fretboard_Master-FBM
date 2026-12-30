@@ -1,12 +1,79 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSTRUMENT_PRESETS } from "../domain/instruments";
+import { scalePaths } from "../domain/fingerings";
+import { buildScale } from "../domain/scales";
 import { messages } from "../i18n";
 import { Fretboard } from "./Fretboard";
 
 describe("Fretboard", () => {
   afterEach(cleanup);
+
+  it.each([false, true])("has one tab stop for notes and the movable grip (left-handed: %s)", async leftHanded => {
+    const user = userEvent.setup();
+    const instrument = INSTRUMENT_PRESETS[2];
+    const scale = buildScale("G", "major");
+    const routes = scalePaths(instrument, scale, { direction: "mediant", extension: "auto" });
+    const select = vi.fn();
+    const move = vi.fn();
+    const { container } = render(<>
+      <Fretboard t={messages.en} instrument={instrument} leftHanded={leftHanded} appearance="natural" showNotes
+        degrees={scale.degrees} selectedPosition={null} onPositionSelect={select} patternSteps={routes.steps}
+        routes={routes} onAnchorChange={move} />
+      <button>After neck</button>
+    </>);
+    await user.tab();
+    const entry = screen.getByRole("button", { name: leftHanded ? "String 4, fret 24, G4" : "String 4, fret 0, G2" });
+    expect(entry).toHaveFocus();
+    expect(fireEvent.keyDown(entry, { key: "ArrowLeft" })).toBe(true);
+    await user.keyboard("{ArrowRight}{ArrowDown}");
+    const target = screen.getByRole("button", { name: leftHanded ? "String 3, fret 23, C#4" : "String 3, fret 1, D#2" });
+    expect(target).toHaveFocus();
+    expect(select).not.toHaveBeenCalled();
+    await user.keyboard(" ");
+    expect(select).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ stringIndex: 2, fret: leftHanded ? 23 : 1 }));
+    await user.tab();
+    expect(screen.getByText("After neck")).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(target).toHaveFocus();
+    await user.keyboard("{ArrowUp}{Home}{ArrowUp}");
+    expect(screen.getByRole("button", { name: /Frets 2–5.*Drag/ })).toHaveFocus();
+    expect(container.querySelectorAll('svg [tabindex="0"]')).toHaveLength(1);
+    await user.keyboard(leftHanded ? "{ArrowLeft}" : "{ArrowRight}");
+    expect(move).toHaveBeenCalledOnce();
+    await user.keyboard("{ArrowDown}");
+    expect(entry).toHaveFocus();
+  });
+
+  it.each([false, true])("previews a snapped scale and commits only on release (left-handed: %s)", leftHanded => {
+    const instrument = INSTRUMENT_PRESETS[2];
+    const scale = buildScale("G", "major");
+    const routes = scalePaths(instrument, scale, { direction: "mediant", extension: "auto", complete: true });
+    const onAnchorChange = vi.fn();
+    const { container } = render(<Fretboard t={messages.en} instrument={instrument}
+      leftHanded={leftHanded} appearance="natural" showNotes degrees={scale.degrees}
+      selectedPosition={null} onPositionSelect={vi.fn()} patternSteps={routes.steps} routes={routes}
+      onAnchorChange={onAnchorChange} />);
+    const grip = screen.getByRole("button", { name: /Frets 2–5.*Drag/ });
+    const svg = container.querySelector("svg")!;
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 180));
+    Object.assign(grip, { setPointerCapture: vi.fn() });
+    const pointer = { pointerId: 1, isPrimary: true, button: 0 };
+    const drag = () => {
+      fireEvent.pointerDown(grip, { ...pointer, clientX: 400 });
+      fireEvent.pointerMove(grip, { ...pointer, clientX: leftHanded ? 250 : 550 });
+    };
+    drag();
+    expect(grip).toHaveAccessibleName(/Frets 8–11/);
+    expect(onAnchorChange).not.toHaveBeenCalled();
+    fireEvent.pointerCancel(grip, pointer);
+    expect(grip).toHaveAccessibleName(/Frets 2–5/);
+    expect(onAnchorChange).not.toHaveBeenCalled();
+    drag();
+    fireEvent.pointerUp(grip, pointer);
+    expect(onAnchorChange).toHaveBeenCalledExactlyOnceWith({ stringIndex: 1, fret: 10, hand: 8 }, null);
+  });
 
   const inlayCases = [
     { instrument: { ...INSTRUMENT_PRESETS[2], fretCount: 21 }, showNotes: true },

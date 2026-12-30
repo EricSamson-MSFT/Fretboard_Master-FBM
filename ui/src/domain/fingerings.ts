@@ -2,12 +2,57 @@ import type { FingeredPosition, InstrumentConfiguration } from "./models";
 import { pitchAtOpenString } from "./pitch";
 import type { ScaleInstance } from "./scales";
 import type { PlayerLevel } from "./playerLevels";
+import { completeScale, handPaths, type HandPath, type PathOptions } from "./handPaths";
+import { horizontalPaths, horizontalStrings } from "./horizontalScales";
 
 export type FingeringSystem = "position" | "caged" | "three" | "bass";
 export interface FingeringChoice {
   system: FingeringSystem;
   index: number;
   showFingers: boolean;
+  path?: ScalePathOptions;
+}
+
+export interface ScalePathOptions extends PathOptions {
+  complete?: boolean;
+  excludedStrings?: number[];
+}
+
+function fitOctaveRegion(octave: HandPath): HandPath {
+  const frets = octave.steps.map(step => step.fret);
+  const low = Math.min(...frets);
+  const high = Math.max(...frets);
+  if (low === 0 || high - low > 3) return octave;
+
+  // Direction guides the search, but a single 1FF position needs no reach or shift.
+  const hand = Math.max(high - 3, Math.min(low, octave.anchor.hand));
+  if (hand === octave.anchor.hand) return octave;
+  return {
+    anchor: { ...octave.anchor, hand },
+    steps: octave.steps.map(({ stringIndex, fret, pitch, degree }) => ({
+      stringIndex, fret, pitch, degree, hand, finger: four[fret - hand],
+    })),
+  };
+}
+
+export function scalePaths(instrument: InstrumentConfiguration, scale: ScaleInstance, path: ScalePathOptions, allowWrap = false) {
+  const strings = horizontalStrings(instrument, path.excludedStrings);
+  if (strings) return horizontalPaths(instrument, scale, path, strings, allowWrap);
+  const routes = handPaths(instrument, [...scale.degrees, scale.degrees[0]], path, {
+    allowPositionShift: true, excludedStrings: path.excludedStrings,
+  });
+  const { anchor, direction } = path;
+  // Only Mediant offers two distinct hand choices at the same string and fret.
+  const index = anchor && direction !== "mediant"
+    ? routes.anchors.findIndex(a => a.stringIndex === anchor.stringIndex && a.fret === anchor.fret)
+    : routes.index;
+  const paths = routes.paths.map(route => {
+    if (!route) return;
+    const octave = direction === "mediant" ? route : fitOctaveRegion(route);
+    return path.complete ? completeScale(instrument, scale.degrees, octave, path.extension, path.excludedStrings) : octave;
+  });
+  const anchors = paths.map((route, i) => route?.anchor ?? routes.anchors[i]);
+  return { anchors, paths, index, steps: paths[index]?.steps ?? [] };
 }
 
 export interface FingeringStep extends FingeredPosition {

@@ -4,7 +4,13 @@ import type { Messages } from "../i18n";
 import { useAppStore } from "../state/appStore";
 import { desktopStorage } from "../state/desktopStorage";
 
-export function DiagramPanel({ t }: { t: Messages }) {
+interface DiagramPanelProps {
+  t: Messages;
+  canSave: boolean;
+  chordFrets?: (number | null)[];
+}
+
+export function DiagramPanel({ t, canSave, chordFrets }: DiagramPanelProps) {
   const { diagrams, playerLevel, saveDiagram, loadDiagram, deleteDiagram } = useAppStore();
   const [name, setName] = useState("");
   const [selected, setSelected] = useState("");
@@ -30,7 +36,7 @@ export function DiagramPanel({ t }: { t: Messages }) {
         const title = name.trim();
         if (!title) return setStatus("required");
         if (diagrams.some(item => item.name === title)) return setStatus("duplicate");
-        saveDiagram(title);
+        saveDiagram(title, chordFrets);
         await desktopStorage?.flush();
         setSelected(title);
         setName("");
@@ -63,7 +69,7 @@ export function DiagramPanel({ t }: { t: Messages }) {
           {text.name}
           <input value={name} maxLength={80} onChange={e => { setName(e.currentTarget.value); setStatus(null); }} />
         </label>
-        <button className="button primary" type="submit">{text.save}</button>
+        <button className="button primary" type="submit" disabled={!canSave}>{text.save}</button>
       </form>
       <div className="diagram-library">
         <label>

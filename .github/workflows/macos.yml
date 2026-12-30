@@ -1,6 +1,11 @@
 name: macOS universal
 
 on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: macos-26-intel
   workflow_dispatch:
     inputs:
       runner:
@@ -28,6 +33,12 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Cache Cargo registry and compiled dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: fbm-macos-universal
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: npm test
       - run: cargo test --workspace --locked

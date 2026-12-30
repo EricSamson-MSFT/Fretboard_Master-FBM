@@ -2,30 +2,86 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { PersistStorage, StorageValue } from "zustand/middleware";
 import { INSTRUMENT_PRESETS } from "../domain/instruments";
 import { INSTRUMENTS_STORAGE_KEY, isStoredInstrument, parseInstruments } from "../domain/persistence";
-import { isPlayerLevel } from "../domain/playerLevels";
+import { isPlayerLevel, musicalViews } from "../domain/playerLevels";
+import { directions, extensions } from "../domain/handPaths";
 import { scaleFamilies, tonalities } from "../domain/scales";
-import { sevenths, triads } from "../domain/chords";
+import { directQualities, sevenths, triads } from "../domain/chords";
+import { arpeggioExercises, groupSizes, maxTempo, minTempo, patterns, repeatModes, scaleOrders } from "../domain/practice";
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function validScale(value: unknown) {
-  return record(value) && tonalities.some(note => note === value.parent) &&
+  if (!record(value)) return false;
+  if (record(value.fingering) && "path" in value.fingering) {
+    const path = value.fingering.path;
+    if (value.fingering.system !== "position" || !record(path) || !validPath(path) ||
+        ("complete" in path && typeof path.complete !== "boolean") ||
+        ("excludedStrings" in path && !validExcludedStrings(path.excludedStrings))) return false;
+  }
+  return tonalities.some(note => note === value.parent) &&
     scaleFamilies.some(family => family.id === value.familyId && family.modes.some((_, i) => i === value.modeIndex)) &&
     Array.isArray(value.hiddenDegrees);
 }
 
-function validChord(value: unknown) {
-  return record(value) && (value.source === "direct" || value.source === "scale") &&
-    tonalities.some(note => note === value.root) && [...triads, ...sevenths].some(quality => quality === value.quality) &&
+function validChord(value: unknown, melodic = false) {
+  if (!record(value)) return false;
+  if (record(value.shape) && "frets" in value.shape) {
+    const frets = value.shape.frets;
+    if (!Array.isArray(frets) || frets.length < 4 || frets.length > 8 ||
+        !frets.every(fret => fret === null || (Number.isInteger(fret) && fret >= 0 && fret <= 36))) return false;
+  }
+  return (value.source === "direct" || value.source === "scale") &&
+    tonalities.some(note => note === value.root) &&
+    ([...triads, ...sevenths].some(quality => quality === value.quality) ||
+      (!melodic && directQualities.some(quality => quality === value.quality))) &&
     Array.isArray(value.hiddenDegrees) && Number.isInteger(value.inversion);
+}
+
+function validPath(value: unknown) {
+  if (!record(value) || !directions.some(d => d === value.direction) ||
+      !extensions.some(e => e === value.extension)) return false;
+  const anchor = value.anchor;
+  return anchor === undefined || (record(anchor) && Number.isInteger(anchor.stringIndex) &&
+    Number.isInteger(anchor.hand) && Number.isInteger(anchor.fret));
+}
+
+function validExcludedStrings(value: unknown) {
+  return Array.isArray(value) && value.every(i => Number.isInteger(i) && i >= 0 && i < 8);
+}
+
+function validView(settings: Record<string, unknown>) {
+  if ("view" in settings && !musicalViews.some(view => view === settings.view)) return false;
+  if (!("arpeggio" in settings)) return settings.view !== "arpeggios";
+  const line = settings.arpeggio;
+  return record(line) && validChord(line, true) && validPath(line) && validExcludedStrings(line.excludedStrings) &&
+    typeof line.descending === "boolean" && typeof line.closeOctave === "boolean" &&
+    typeof line.showFingers === "boolean";
 }
 
 function validateProfile(state: unknown) {
   if (!record(state) || !isStoredInstrument(state.selectedInstrument) ||
       state.selectedInstrument.id !== state.instrumentId) {
     throw new Error("Invalid active instrument in the saved profile");
+  }
+  if (state.backgroundColor != null &&
+      (typeof state.backgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(state.backgroundColor))) {
+    throw new Error("Invalid app background color in the saved profile");
+  }
+  const practice = state.practice;
+  if (practice !== undefined && (!record(practice) || !repeatModes.some(mode => mode === practice.mode) ||
+      ("pattern" in practice && !patterns.some(value => value === practice.pattern)) ||
+      ("groupSize" in practice && !groupSizes.some(value => value === practice.groupSize)) ||
+      ("scaleOrder" in practice && !scaleOrders.some(value => value === practice.scaleOrder)) ||
+      ("scaleCycle" in practice && typeof practice.scaleCycle !== "boolean") ||
+      ("arpeggioExercise" in practice && !arpeggioExercises.some(value => value === practice.arpeggioExercise)) ||
+      ("alternateArpeggios" in practice && typeof practice.alternateArpeggios !== "boolean") ||
+      ("adaptiveInversion" in practice && typeof practice.adaptiveInversion !== "boolean") ||
+      ("arpeggioHand" in practice && !validRegion(practice.arpeggioHand, 0)) ||
+      ("scaleHand" in practice && !validRegion(practice.scaleHand, 1)) ||
+      typeof practice.bpm !== "number" || !Number.isInteger(practice.bpm) || practice.bpm < minTempo || practice.bpm > maxTempo)) {
+    throw new Error("Invalid practice settings in the saved profile");
   }
   const custom = parseInstruments(state.customInstruments);
   const instruments = [...INSTRUMENT_PRESETS, ...custom];
@@ -35,16 +91,20 @@ function validateProfile(state: unknown) {
   }
   if ("diagrams" in state && (!Array.isArray(state.diagrams) || !state.diagrams.every(item =>
     record(item) && typeof item.name === "string" && typeof item.instrumentId === "string" &&
-    ids.has(item.instrumentId) && validScale(item.scale) && validChord(item.chord)))) {
+    ids.has(item.instrumentId) && validScale(item.scale) && validChord(item.chord) && validView(item)))) {
     throw new Error("Invalid saved diagram library");
   }
-  if (("scale" in state && !validScale(state.scale)) || ("chord" in state && !validChord(state.chord)) ||
+  if (!validView(state) || ("scale" in state && !validScale(state.scale)) || ("chord" in state && !validChord(state.chord)) ||
       ("playerLevel" in state && !isPlayerLevel(state.playerLevel)) ||
       ("levelViews" in state && (!record(state.levelViews) || !Object.values(state.levelViews).every(view =>
-        record(view) && validScale(view.scale) && validChord(view.chord))))) {
+        record(view) && validScale(view.scale) && validChord(view.chord) && validView(view))))) {
     throw new Error("Invalid musical workspace in the saved profile");
   }
   return state;
+}
+
+function validRegion(hand: unknown, min: number) {
+  return typeof hand === "number" && Number.isInteger(hand) && hand >= min && hand <= 33;
 }
 
 function legacyProfile(name: string): StorageValue<unknown> | null {

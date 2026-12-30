@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   tonalities, type DegreeDisplay, type ScaleInstance, type ScalePreferences,
 } from "../domain/scales";
@@ -6,6 +7,7 @@ import type { Messages } from "../i18n";
 import { DegreeStrip } from "./DegreeStrip";
 
 interface ScalePanelProps {
+  children: ReactNode;
   t: Messages;
   level: PlayerLevel;
   scale: ScaleInstance;
@@ -14,7 +16,7 @@ interface ScalePanelProps {
   onChange: (change: Partial<ScalePreferences>) => void;
 }
 
-export function ScalePanel({ t, level, scale, preferences, degreeDisplay, onChange }: ScalePanelProps) {
+export function ScalePanel({ t, level, scale, preferences, degreeDisplay, onChange, children }: ScalePanelProps) {
   const { context, mode, degrees } = scale;
   const { modes, keySignature } = context;
   const { hiddenDegrees } = preferences;
@@ -67,21 +69,12 @@ export function ScalePanel({ t, level, scale, preferences, degreeDisplay, onChan
             </select>
           </label>
         )}
-        {!beginner && (
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={preferences.markersOnly}
-              onChange={(event) => onChange({ markersOnly: event.currentTarget.checked })}
-            />
-            <span>{text.markers}</span>
-          </label>
-        )}
       </div>
+      {children}
 
       <div className="scale-summary">
         <div className="scale-context" aria-live="polite">
-          {preferences.modeIndex > 0 && <span>{context.parent} {text.names[context.family.id]}</span>}
+          {mode !== modes[0] && <span>{context.parent} {text.names[context.family.id]}</span>}
           <strong>{mode.tonic.name} {modeName(mode.id)}</strong>
           {keySignature && !beginner && (
             <span>{text.signature}: {keySignature.length ? keySignature.join(" ") : text.natural}</span>

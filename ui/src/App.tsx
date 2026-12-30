@@ -1,102 +1,155 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { AboutDialog } from "./components/AboutDialog";
+import { AppTitleBar } from "./components/AppTitleBar";
+import { ArpeggioPanel } from "./components/ArpeggioPanel";
 import { ChordPanel } from "./components/ChordPanel";
-import { DeleteInstrumentDialog } from "./components/DeleteInstrumentDialog";
+import { DiagramControls } from "./components/DiagramControls";
 import { DiagramPanel } from "./components/DiagramPanel";
 import { FingeringPanel } from "./components/FingeringPanel";
 import { Fretboard } from "./components/Fretboard";
-import { InstrumentEditor } from "./components/InstrumentEditor";
+import { PracticeBar } from "./components/PracticeBar";
+import { arpeggioExercise, exerciseOptions, scaleExercise } from "./domain/exercises";
 import { ScalePanel } from "./components/ScalePanel";
+import { SettingsDialog } from "./components/SettingsDialog";
 import { UpdatePrompt } from "./components/UpdatePrompt";
-import { buildChord, chordFromScale, voiceChord } from "./domain/chords";
-import { chordShapes } from "./domain/chordShapes";
-import { buildFingerings, fingeringSystems } from "./domain/fingerings";
-import { INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "./domain/instruments";
-import { playerLevels } from "./domain/playerLevels";
+import { resolveHarmony, voiceChord } from "./domain/chords";
+import { arpeggioPaths } from "./domain/arpeggios";
+import { chordRegions, chordShapes, selectedShape } from "./domain/chordShapes";
+import { buildFingerings, fingeringSystems, scalePaths } from "./domain/fingerings";
 import { formatPitch } from "./domain/pitch";
 import { buildScale, describePitch } from "./domain/scales";
-import { instrumentName, languageNames, messages, resolveLanguage, tuningName } from "./i18n";
+import { messages, resolveLanguage } from "./i18n";
 import { useAppStore } from "./state/appStore";
+import { usePractice } from "./state/usePractice";
+
+function backgroundStyle(color: string) {
+  const [r, g, b] = [1, 3, 5].map(offset => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const light = luminance >= 0.18;
+  // Keep secondary labels and links at 4.5:1 even on mid-tone backgrounds.
+  const ink = light ? "#000" : "#fff";
+  return {
+    backgroundColor: color,
+    color: ink,
+    colorScheme: light ? "light" : "dark",
+    "--page": color,
+    "--text": ink,
+    "--muted": luminance >= 0.5 ? "#374151" : luminance <= 0.06 ? "#cbd5e1" : ink,
+    "--accent": luminance >= 0.5 ? "#3730a3" : luminance <= 0.06 ? "#c7d2fe" : ink,
+    "--shade": light ? "white" : "black",
+  };
+}
 
 export default function App() {
-  const [activeDialog, setActiveDialog] = useState<"editor" | "about" | "delete" | null>(null);
-  const instrumentSelect = useRef<HTMLSelectElement>(null);
+  const [activeDialog, setActiveDialog] = useState<"settings" | "about" | "instrument" | null>(null);
   const {
     selectedInstrument,
-    customInstruments,
     appearance,
     showNotes,
     theme,
+    backgroundColor,
     language: savedLanguage,
     leftHanded,
     degreeDisplay,
     playerLevel,
-    setPlayerLevel,
+    practice,
+    setPractice,
+    view,
+    arpeggio, setArpeggio,
     scale: preferences,
     setScale,
     chord: chordSettings,
     setChord,
-    selectedPosition,
-    selectInstrument,
-    selectTuning,
-    saveCustomInstrument,
-    setAppearance,
-    setShowNotes,
-    setTheme,
-    setLanguage,
-    setLeftHanded,
-    setDegreeDisplay,
-    setSelectedPosition,
+    setChordGrip,
+    setPathAnchor,
   } = useAppStore();
 
   const language = resolveLanguage(savedLanguage);
   const t = messages[language];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dataset.theme = theme;
   }, [language, theme]);
 
-  const allInstruments = [...INSTRUMENT_PRESETS, ...customInstruments];
-  const savedInstrument = customInstruments.find(item => item.id === selectedInstrument.id);
-  const tunings = presetTunings(selectedInstrument.kind, selectedInstrument.strings.length);
-  if (savedInstrument && !matchingTuning(savedInstrument)) tunings.unshift(savedInstrument);
-  const tuningId = matchingTuning(selectedInstrument)?.id ?? selectedInstrument.id;
   const { enabled, parent, familyId, modeIndex } = preferences;
   const scale = useMemo(() => buildScale(parent, familyId, modeIndex), [parent, familyId, modeIndex]);
+  const tones = view === "arpeggios" ? arpeggio : chordSettings;
+  const chord = useMemo(() => {
+    if (view === "scales") return null;
+    return resolveHarmony(scale, tones);
+  }, [view, tones, scale]);
   const harmony = useMemo(() => {
-    if (!chordSettings.enabled) return null;
-    const chord = chordSettings.source === "scale"
-      ? chordFromScale(scale, chordSettings.scaleDegree, chordSettings.size)
-      : buildChord(chordSettings.root, chordSettings.quality);
+    if (view !== "chords" || !chord) return null;
+    const lowest = Math.min(...selectedInstrument.strings.map(string => string.openMidi));
     const voicing = voiceChord(
-      chord, chordSettings.inversion, chordSettings.hiddenDegrees,
-      Math.min(...selectedInstrument.strings.map(string => string.openMidi)),
+      chord, chordSettings.inversion, chordSettings.hiddenDegrees, lowest,
       chordSettings.voicing, chordSettings.octaves,
     );
     const shapes = chordShapes(selectedInstrument, voicing);
-    const shape = chordSettings.shape && (shapes[chordSettings.shape.index] ?? shapes[0]);
-    return { chord, shapes, shape, voicing: shape?.voicing ?? voicing };
-  }, [chordSettings, scale, selectedInstrument]);
-  const chord = harmony?.chord;
-  const voicing = harmony?.voicing;
-  const degrees = chord ? chord.degrees : enabled ? scale.degrees : undefined;
-  const overlay = chord ? chordSettings : preferences;
-  const selected = selectedPosition && describePitch(selectedPosition.pitch, degrees);
-  const degreeName = chord ? t.chords.tone : t.theory.degree;
+    const shape = selectedShape(shapes, chordSettings.shape);
+    const grips = shape && {
+      current: shape,
+      choices: chordRegions(selectedInstrument, chord, chordSettings, shapes, playerLevel !== "beginner"),
+      onChange: setChordGrip,
+    };
+    const canPlayRootless = (!shapes.length || shapes[0].difficulty === "stretch") && chordSettings.voicing === "rooted" &&
+      chordShapes(selectedInstrument, voiceChord(chord, 1, [], lowest, "rootless")).length > 0;
+    const hiddenDegrees = [...chordSettings.hiddenDegrees, ...voicing.omitted.map(tone => tone.number)];
+    return { chord, shapes, shape, grips, voicing, canPlayRootless, hiddenDegrees };
+  }, [view, chordSettings, chord, selectedInstrument, playerLevel, setChordGrip]);
+  const voicing = harmony?.shape?.voicing ?? harmony?.voicing;
+  const overlay = chord ? tones : preferences;
+  const degreeName = view === "arpeggios" ? t.path.tone : chord ? t.chords.tone : t.theory.degree;
   const beginner = playerLevel === "beginner";
   const fingering = !chord && enabled ? preferences.fingering : undefined;
-  const system = fingering?.system;
+  const path = fingering?.path;
+  const options = useMemo(() => exerciseOptions(practice, scale, view === "arpeggios" ? arpeggio : undefined, path, beginner, selectedInstrument),
+    [practice, scale, view, arpeggio, path, beginner, selectedInstrument]);
+  const routes = useMemo(() => view === "arpeggios" && chord
+    ? arpeggioPaths(selectedInstrument, chord, { ...arpeggio, descending: options.order === "down" })
+    : null, [view, chord, selectedInstrument, arpeggio, options.order]);
+  const scaleRoutes = useMemo(() => path ? scalePaths(selectedInstrument, scale, path, options.cycle) : undefined,
+    [selectedInstrument, scale, path, options.cycle]);
+  const system = path ? undefined : fingering?.system;
   const patterns = useMemo(() => system ? buildFingerings(selectedInstrument, scale, system) : [],
     [selectedInstrument, scale, system]);
-  const pattern = fingering && patterns[fingering.index];
-  const steps = pattern?.steps.filter(step => !preferences.hiddenDegrees.includes(step.degree)) ?? [];
-  const stepIndex = steps.findIndex(step =>
+  const pattern = scaleRoutes ?? (fingering && patterns[fingering.index]);
+  const activeRoute = routes ?? scaleRoutes;
+  const exercise = useMemo(() => routes && chord
+    ? arpeggioExercise(selectedInstrument, scale, chord, arpeggio, routes, options)
+    : scaleExercise(selectedInstrument, scale, pattern?.steps ?? [], preferences.hiddenDegrees, options, path, scaleRoutes),
+    [selectedInstrument, scale, chord, arpeggio, routes, options, pattern, preferences.hiddenDegrees, path, scaleRoutes]);
+  const { steps } = exercise;
+  const scripted = options.cycle || options.pattern !== "run" || options.order === "alternate";
+  const transport = usePractice(exercise, activeDialog !== null, scripted, !!options.strings);
+  const { index: stepIndex, position: selectedPosition } = transport;
+  const locked = options.hand !== undefined;
+  const phrase = transport.phrase ?? (locked ? exercise.phrases[0] : undefined);
+  function changeRegion(hand: number | undefined) {
+    transport.stop();
+    setPractice(routes ? { arpeggioHand: hand } : { scaleHand: hand });
+  }
+  const lock = options.hand === undefined ? undefined : { hand: options.hand, min: routes ? 0 : 1, onChange: changeRegion };
+  const currentScale = phrase?.scale ?? scale;
+  const degrees = phrase?.chord?.degrees ?? chord?.degrees ?? (enabled ? currentScale.degrees : undefined);
+  const shownSteps = phrase?.steps ?? (transport.status || locked || (options.strings && !options.cycle) ? steps :
+    routes?.steps ?? pattern?.steps.filter(s => !preferences.hiddenDegrees.includes(s.degree)) ?? []);
+  const shownIndex = transport.status ? stepIndex - (phrase?.offset ?? 0) : shownSteps.findIndex(step =>
     step.stringIndex === selectedPosition?.stringIndex && step.fret === selectedPosition.fret);
+  const movingStep = options.strings && shownSteps[shownIndex];
+  const startAnchor = activeRoute?.anchors[activeRoute.index];
+  const following = options.strings && (transport.status || path?.complete ||
+    (movingStep && movingStep.hand !== startAnchor?.hand));
+  const practiceAnchor = following ? movingStep ?? startAnchor : phrase?.anchor;
+  const selected = selectedPosition && describePitch(selectedPosition.pitch, degrees);
   const selectedFinger = harmony?.shape?.positions.find(p =>
-    p.stringIndex === selectedPosition?.stringIndex && p.fret === selectedPosition.fret)?.finger ?? steps[stepIndex]?.finger;
-  const practiceNotes = beginner && !fingering ? degrees : undefined;
+    p.stringIndex === selectedPosition?.stringIndex && p.fret === selectedPosition.fret)?.finger ?? shownSteps[shownIndex]?.finger;
+  const practiceNotes = beginner && !fingering && !routes ? degrees : undefined;
   const selectedIndex = practiceNotes && selected?.degree ? practiceNotes.indexOf(selected.degree) : -1;
   const nextTone = practiceNotes?.[(selectedIndex + 1) % practiceNotes.length];
   const target = nextTone && (degreeDisplay === "notes"
@@ -106,198 +159,43 @@ export default function App() {
     : selected.degree.number === voicing?.bass.number ? t.chords.bass : `${degreeName} ${selected.degree.number}`);
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <span /><span /><span />
-          </div>
-          <div>
-            <strong>Fretboard Master</strong>
-            <span className="brand-subtitle">{t.workspace}</span>
-          </div>
-          <button
-            type="button"
-            className="button secondary about-button"
-            aria-haspopup="dialog"
-            onClick={() => setActiveDialog("about")}
-          >
-            {t.about.label}
-          </button>
-        </div>
-        <fieldset className="settings">
-          <legend className="eyebrow">{t.settings}</legend>
-          <label htmlFor="player-level">
-            {t.player.label}
-            <select
-              id="player-level"
-              value={playerLevel}
-              onChange={event => setPlayerLevel(playerLevels[event.currentTarget.selectedIndex])}
-            >
-              {playerLevels.map(level => <option key={level} value={level}>{t.player[level]}</option>)}
-            </select>
-          </label>
-          <label htmlFor="language">
-            {t.language}
-            <select id="language" value={language} onChange={(event) => setLanguage(resolveLanguage(event.target.value))}>
-              {Object.entries(languageNames).map(([code, name]) => (
-                <option key={code} value={code} lang={code}>{name}</option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="theme">
-            {t.theme}
-            <select id="theme" value={theme} onChange={(event) => setTheme(event.target.value as typeof theme)}>
-              {Object.entries(t.themes).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="handedness">
-            {t.handedness}
-            <select
-              id="handedness"
-              value={leftHanded ? "left" : "right"}
-              onChange={(event) => setLeftHanded(event.target.value === "left")}
-            >
-              <option value="right">{t.rightHanded}</option>
-              <option value="left">{t.leftHanded}</option>
-            </select>
-          </label>
-          <label htmlFor="degree-display">
-            {t.theory.degrees}
-            <select
-              id="degree-display"
-              value={degreeDisplay}
-              onChange={(event) => setDegreeDisplay(event.currentTarget.value === "notes" ? "notes" : "intervals")}
-            >
-              <option value="intervals">{t.theory.intervals}</option>
-              <option value="notes">{t.theory.notes}</option>
-            </select>
-          </label>
-        </fieldset>
-      </header>
-
+    <div className="app-shell" data-custom-background={backgroundColor ? "" : undefined}
+      style={backgroundColor ? backgroundStyle(backgroundColor) : undefined}>
+      <AppTitleBar t={t} instrument={selectedInstrument} onOpen={setActiveDialog} />
       <main>
-        <section className="toolbar" aria-label={t.controls}>
-          <label>
-            <span>{t.instrument}</span>
-            <select
-              ref={instrumentSelect}
-              value={selectedInstrument.id}
-              onChange={(event) => {
-                const instrument = allInstruments.find((item) => item.id === event.target.value);
-                if (instrument) selectInstrument(instrument);
-              }}
-            >
-              {(["guitar", "bass"] as const).map((kind) => (
-                <optgroup key={kind} label={kind === "guitar" ? t.guitars : t.basses}>
-                  {INSTRUMENT_PRESETS.filter((item) => item.kind === kind).map((item) => (
-                    <option key={item.id} value={item.id}>{instrumentName(item, t)}</option>
-                  ))}
-                </optgroup>
-              ))}
-              {customInstruments.length > 0 && (
-                <optgroup label={t.custom}>
-                  {customInstruments.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </label>
-          {savedInstrument && !selectedInstrument.isPreset && (
-            <button
-              type="button"
-              className="button delete-instrument"
-              aria-label={t.deleteInstrument.label}
-              title={t.deleteInstrument.label}
-              aria-haspopup="dialog"
-              onClick={() => setActiveDialog("delete")}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
-              </svg>
-            </button>
+        <DiagramControls t={t} hasFingering={locked ? !!steps.length : !!(routes?.steps.length || harmony?.shape || pattern?.steps.length)}>
+          {routes && chord ? (
+            <ArpeggioPanel
+              t={t} level={playerLevel} scale={scale} chord={chord} instrument={selectedInstrument}
+              phrase={phrase} cycle={options.cycle} order={options.order} lock={lock} previous={transport.previous}
+              preferences={arpeggio} routes={routes} degreeDisplay={degreeDisplay} selectedIndex={shownIndex}
+              onChange={setArpeggio} onSelect={transport.select} playing={transport.playing}
+            />
+          ) : harmony ? (
+            <ChordPanel
+              t={t} level={playerLevel} scale={scale} chord={harmony.chord}
+              voicing={harmony.voicing} shapes={harmony.shapes} shape={harmony.shape}
+              canPlayRootless={harmony.canPlayRootless} stringCount={selectedInstrument.strings.length}
+              preferences={{ ...chordSettings, hiddenDegrees: harmony.hiddenDegrees }}
+              degreeDisplay={degreeDisplay} onChange={setChord}
+            />
+          ) : enabled && (
+            <ScalePanel t={t} level={playerLevel} scale={currentScale} preferences={preferences}
+              degreeDisplay={degreeDisplay} onChange={setScale}>
+              <FingeringPanel
+                t={t} beginner={beginner} preferences={preferences} scale={currentScale}
+                practiceRegion={practiceAnchor?.hand} startNote={scale.mode.tonic.name}
+                options={options} onOrder={scaleOrder => setPractice({ scaleOrder })} previous={transport.previous}
+                lock={lock}
+                instrument={selectedInstrument} routes={scaleRoutes}
+                systems={fingeringSystems(selectedInstrument, scale, playerLevel)}
+                patterns={patterns} steps={shownSteps} selectedIndex={shownIndex}
+                onChange={setScale} playing={transport.playing}
+              />
+            </ScalePanel>
           )}
-
-          {tunings.length > 1 ? (
-            <label htmlFor="tuning">
-              <span>{t.tuning}</span>
-              <select
-                id="tuning"
-                value={tuningId}
-                onChange={event => selectTuning(tunings[event.currentTarget.selectedIndex])}
-              >
-                {tunings.map(item => (
-                  <option key={item.id} value={item.id}>{tuningName(item, selectedInstrument.kind, t)}</option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <div className="fixed-tuning">
-              <span>{t.tuning}</span>
-              <strong>{selectedInstrument.strings.map(string => string.openPitchName).join(" ")}</strong>
-            </div>
-          )}
-
-          <label>
-            <span>{t.fretboard}</span>
-            <select value={appearance} onChange={(event) => setAppearance(event.target.value as typeof appearance)}>
-              {Object.entries(t.finishes).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            <span>{t.chords.view}</span>
-            <select value={chord ? "chords" : "scales"} onChange={e => setChord({ enabled: e.currentTarget.value === "chords" })}>
-              <option value="scales">{t.chords.scales}</option>
-              <option value="chords">{t.chords.title}</option>
-            </select>
-          </label>
-          {!chord && (
-            <label className="toggle">
-              <input type="checkbox" checked={enabled} onChange={(event) => setScale({ enabled: event.target.checked })} />
-              <span>{t.theory.show}</span>
-            </label>
-          )}
-          {!degrees && (
-            <label className="toggle">
-              <input type="checkbox" checked={showNotes} onChange={(event) => setShowNotes(event.target.checked)} />
-              <span>{t.showNotes}</span>
-            </label>
-          )}
-
-          <button type="button" className="button primary create-button" onClick={() => setActiveDialog("editor")}>
-            <span aria-hidden="true">+</span> {t.customInstrument}
-          </button>
-        </section>
-
-        {harmony ? (
-          <ChordPanel
-            t={t}
-            level={playerLevel}
-            scale={scale}
-            chord={harmony.chord}
-            voicing={harmony.voicing}
-            shapes={harmony.shapes}
-            shape={harmony.shape}
-            instrument={selectedInstrument}
-            preferences={chordSettings}
-            degreeDisplay={degreeDisplay}
-            selectedPosition={selectedPosition}
-            onChange={setChord}
-            onSelect={setSelectedPosition}
-          />
-        ) : enabled && (
-          <ScalePanel
-            t={t} level={playerLevel} scale={scale} preferences={preferences}
-            degreeDisplay={degreeDisplay} onChange={setScale}
-          />
-        )}
-        <section className="workspace">
+        </DiagramControls>
+        <section className={steps.length ? "workspace with-practice" : "workspace"}>
           <Fretboard
             t={t}
             leftHanded={leftHanded}
@@ -305,13 +203,21 @@ export default function App() {
             appearance={appearance}
             degrees={degrees}
             bassDegree={voicing?.bass.number}
-            hiddenDegrees={overlay.hiddenDegrees}
+            hiddenDegrees={harmony?.hiddenDegrees ?? overlay.hiddenDegrees}
             degreeDisplay={degreeDisplay}
             showNotes={degrees ? !overlay.markersOnly : showNotes}
-            patternSteps={harmony?.shape?.positions ?? pattern?.steps}
-            showFingers={chord ? chordSettings.shape?.showFingers : fingering?.showFingers}
+            patternSteps={phrase?.positions ?? (locked ? [] : routes?.steps ?? harmony?.shape?.positions ?? pattern?.steps)}
+            showFingers={routes ? arpeggio.showFingers : chord ? chordSettings.shape?.showFingers : fingering?.showFingers}
+            arpeggio={!!routes}
+            routes={phrase || locked || following ? undefined : activeRoute}
+            practiceAnchor={practiceAnchor}
+            practiceStep={phrase?.wrapped ? movingStep : undefined}
+            lock={lock}
+            grips={harmony?.grips}
+            onAnchorChange={setPathAnchor}
             selectedPosition={selectedPosition}
-            onPositionSelect={setSelectedPosition}
+            practicing={!!transport.status}
+            onPositionSelect={transport.select}
           />
 
           <aside className="theory-panel" aria-labelledby="selected-position">
@@ -323,7 +229,7 @@ export default function App() {
                   <p className="selected-degree">
                     {selected.degree
                       ? `${selectedRole} · ${t.theory.interval} ${selected.degree.interval.displayLabel}`
-                      : chord ? t.chords.outside : t.theory.outside}
+                      : routes ? t.path.outside : chord ? t.chords.outside : t.theory.outside}
                   </p>
                 )}
                 <dl>
@@ -334,7 +240,7 @@ export default function App() {
                   {!beginner && <div><dt>MIDI</dt><dd>{selectedPosition.pitch.midi}</dd></div>}
                 </dl>
               </>
-            ) : !target && !(beginner && pattern) && (
+            ) : !target && !(beginner && steps.length) && (
               <p className="panel-empty">{t.selectPosition}</p>
             )}
             {target && (
@@ -345,10 +251,10 @@ export default function App() {
                   : t.player.find(target)}
               </p>
             )}
-            {beginner && pattern && (
+            {beginner && steps.length > 0 && !transport.status && (
               <p className="practice-tip" aria-live="polite">
                 <strong>{t.player.practice}</strong>
-                {stepIndex === steps.length - 1 ? t.fingering.complete : t.fingering.tryStep(
+                {stepIndex === steps.length - 1 ? (routes ? t.path.complete : t.fingering.complete) : t.fingering.tryStep(
                   steps[stepIndex + 1].stringIndex + 1, steps[stepIndex + 1].fret, steps[stepIndex + 1].finger,
                 )}
               </p>
@@ -356,55 +262,19 @@ export default function App() {
           </aside>
         </section>
 
-        {!chord && enabled && (
-          <FingeringPanel
-            t={t} beginner={beginner} preferences={preferences} scale={scale}
-            systems={fingeringSystems(selectedInstrument, scale, playerLevel)}
-            patterns={patterns} steps={steps} selectedIndex={stepIndex}
-            onChange={setScale} onSelect={setSelectedPosition}
-          />
+        {(routes || (view === "scales" && enabled)) && (
+          <PracticeBar t={t} transport={transport} exercise={exercise} options={options} currentScale={currentScale}
+            initialHand={startAnchor?.hand ?? path?.anchor?.hand ?? (routes && arpeggio.anchor?.hand) ?? 1}
+            onRegionChange={changeRegion}
+            needsPattern={!routes && !fingering} arpeggio={!!routes} />
         )}
-        <DiagramPanel t={t} />
-        <section className="bottom-panel" aria-label={t.details}>
-          <div>
-            <p className="eyebrow">{t.instrument}</p>
-            <h2>{instrumentName(selectedInstrument, t)}</h2>
-          </div>
-          <div className="detail-stat">
-            <span>{t.strings}</span>
-            <strong>{selectedInstrument.strings.length}</strong>
-          </div>
-          <div className="detail-stat">
-            <span>{t.frets}</span>
-            <strong>{selectedInstrument.fretCount}</strong>
-          </div>
-          <div className="tuning-summary" aria-label={t.tuning}>
-            {selectedInstrument.strings.map((string) => (
-              <span key={string.id}>{string.openPitchName}</span>
-            ))}
-          </div>
-        </section>
+        <DiagramPanel t={t} canSave={!activeRoute || activeRoute.steps.length > 0} chordFrets={harmony?.shape?.frets} />
       </main>
 
-      {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={activeDialog !== null} />}
+      {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={activeDialog !== null || transport.playing} />}
       {activeDialog === "about" && <AboutDialog t={t} onClose={() => setActiveDialog(null)} />}
-      {activeDialog === "delete" && (
-        <DeleteInstrumentDialog
-          t={t}
-          onClose={() => setActiveDialog(null)}
-          onDeleted={() => {
-            setActiveDialog(null);
-            instrumentSelect.current?.focus();
-          }}
-        />
-      )}
-      {activeDialog === "editor" && (
-        <InstrumentEditor
-          t={t}
-          initialInstrument={selectedInstrument}
-          onClose={() => setActiveDialog(null)}
-          onSave={saveCustomInstrument}
-        />
+      {(activeDialog === "settings" || activeDialog === "instrument") && (
+        <SettingsDialog t={t} focusInstrument={activeDialog === "instrument"} onClose={() => setActiveDialog(null)} />
       )}
     </div>
   );

@@ -1,0 +1,54 @@
+name: Desktop release builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted Mac (both build the same universal application)
+        type: choice
+        options:
+          - macos-26-intel
+          - macos-latest
+        default: macos-26-intel
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    uses: ./.github/workflows/macos.yml
+    with:
+      runner: ${{ inputs.runner }}
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Cache Cargo registry and compiled dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: fbm-windows-x64
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --workspace --locked
+      - name: Build Windows x64 installers
+        run: npm run tauri -- build --ci --bundles nsis,msi -- --locked
+      - name: Verify and stage the EXE and MSI
+        shell: pwsh
+        run: .\scripts\signpath.ps1 Collect
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fbm-windows-${{ github.sha }}
+          path: target/windows/
+          if-no-files-found: error
+          retention-days: 7

@@ -60,10 +60,10 @@ it("imports a pre-level profile once, preserves the original and uses only SQLit
 
 it("keeps the selected tuning override separate from the saved instrument and restores M4/M5 diagrams", async () => {
   const { useAppStore, initializeProfile } = await import("./appStore");
-  const initial = useAppStore.getInitialState();
+  const { view: _view, arpeggio: _arpeggio, ...initial } = useAppStore.getInitialState();
   const scale = { ...initial.scale, fingering: { system: "bass", index: 1, showFingers: true } };
   const chord = {
-    ...initial.chord, enabled: true, quality: "maj7", voicing: "drop3", octaves: { 5: -1 },
+    ...initial.chord, enabled: true, descending: true, quality: "maj7", voicing: "drop3", octaves: { 5: -1 },
     shape: { index: 0, showFingers: true },
   };
   const profile = {
@@ -80,8 +80,39 @@ it("keeps the selected tuning override separate from the saved instrument and re
   const save = vi.fn().mockReturnValue(1);
   mockIPC((command, args) => command === "load_profile" ? null : save(JSON.parse(JSON.stringify(args))));
   await initializeProfile(vi.fn());
-  expect(save).toHaveBeenCalledExactlyOnceWith({ state: JSON.parse(raw).state, revision: 0 });
+  expect(save).toHaveBeenCalledOnce();
+  const { enabled, descending, ...grip } = chord;
+  const migrated = {
+    view: "chords", chord: grip, scale,
+    arpeggio: expect.objectContaining({ quality: "maj7", descending: true, closeOctave: false }),
+  };
+  expect(save.mock.calls[0][0]).toMatchObject({
+    revision: 0,
+    state: {
+      ...migrated, selectedInstrument: profile.selectedInstrument, customInstruments: [bass],
+      diagrams: [{ ...profile.diagrams[0], ...migrated }],
+    },
+  });
+  expect(useAppStore.getState().arpeggio).not.toHaveProperty("voicing");
+  expect(useAppStore.getState().arpeggio).not.toHaveProperty("shape");
   expect(localStorage.getItem(key)).toBe(raw);
+});
+
+it("hydrates a rootless thirteenth from SQLite without changing the arpeggio catalog", async () => {
+  const { useAppStore, initializeProfile } = await import("./appStore");
+  const initial = useAppStore.getInitialState();
+  const chord = { ...initial.chord, quality: "13", voicing: "rootless", inversion: 1, shape: { index: 0, showFingers: true } };
+  const profile = JSON.parse(JSON.stringify({
+    ...initial, view: "chords", playerLevel: "intermediate", selectedInstrument: INSTRUMENT_PRESETS[2],
+    instrumentId: INSTRUMENT_PRESETS[2].id, chord,
+  }));
+  mockIPC(command => {
+    if (command === "load_profile") return [1, profile];
+    throw new Error("Unexpected write during hydration");
+  });
+  await initializeProfile(vi.fn());
+  expect(useAppStore.getState().chord).toEqual(chord);
+  expect(useAppStore.getState().arpeggio).toEqual(initial.arpeggio);
 });
 
 it("starts a new profile in Beginner without writing to WebView storage", async () => {
@@ -111,7 +142,16 @@ it("preserves a standalone instrument library when no application profile exists
 it.each([
   "{bad", '{"version":1,"state":{}}',
   JSON.stringify({ state: { ...legacy, diagrams: [null] } }),
+  JSON.stringify({ state: { ...legacy, backgroundColor: "#XYZ123" } }),
+  JSON.stringify({ state: { ...legacy, practice: { bpm: 0, mode: "loop" } } }),
+  JSON.stringify({ state: { ...legacy, practice: { bpm: 60, mode: "loop", pattern: "groups", groupSize: 1 } } }),
+  JSON.stringify({ state: { ...legacy, practice: { bpm: 60, mode: "loop", arpeggioHand: -1 } } }),
   JSON.stringify({ state: { ...legacy, scale: {} } }),
+  JSON.stringify({ state: { ...legacy, scale: {
+    parent: "G", familyId: "major", modeIndex: 1, hiddenDegrees: [],
+    fingering: { system: "position", index: 0, showFingers: true, path: { direction: "bridge", extension: "sideways" } },
+  } } }),
+  JSON.stringify({ state: { ...legacy, view: "arpeggios", arpeggio: { direction: "sideways" } } }),
 ])(
   "does not write defaults over an unreadable or unsupported legacy profile (%#)",
   async raw => {
