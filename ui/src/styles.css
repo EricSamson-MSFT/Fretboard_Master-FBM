@@ -397,8 +397,8 @@ select, input {
 }
 .practice-bar {
   flex-wrap: wrap;
-  padding: 9px 14px;
-  gap: 8px 12px;
+  padding: 6px 10px;
+  gap: 5px 7px;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
@@ -406,12 +406,24 @@ select, input {
 .transport .play { min-width: 100px; }
 .transport svg { width: 17px; height: 17px; fill: currentColor; }
 .transport .button:enabled:not(.primary):hover { background: var(--accent-soft); }
-.practice-progress, .practice-hint { flex: 1 1 105px; text-align: center; color: var(--muted); font-size: 0.8125rem; }
+.practice-progress, .practice-hint { flex: 1 1 78px; text-align: center; color: var(--muted); font-size: 0.8125rem; }
 .practice-progress progress { display: block; margin: 3px auto 0; width: min(100%, 15rem); height: 7px; accent-color: var(--accent); }
-.practice-bar label { color: var(--muted); font-size: 0.8125rem; font-weight: 650; }
-.practice-bar select { font-size: 0.875rem; }
-.practice-tempo input { width: clamp(90px, 13vw, 190px); margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.practice-bar label { color: var(--muted); font-size: 0.8125rem; font-weight: 650; gap: 4px; }
+.practice-bar select { font-size: 0.875rem; padding-inline: 5px; }
+.practice-tempo, .transport { gap: 4px; }
+.practice-tempo input { width: clamp(92px, 8.5vw, 160px); margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
 .practice-tempo strong { min-width: 8ch; }
+.tempo-reset.button { min-width: 32px; padding-inline: 6px; }
+.rhythm-row { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rhythm-row select, .rhythm-row .button { min-height: 30px; padding: 4px 7px; font-size: 0.8125rem; }
+.pulse { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+.pulse span { min-width: 1.05rem; text-align: center; font-size: 0.8rem; border-radius: 5px; background: var(--accent-soft); }
+.pulse span[aria-current] { outline: 2px solid var(--accent); color: var(--accent); font-weight: 700; }
+.audio-volume { display: flex; align-items: center; gap: 6px; }
+.audio-volume .button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; }
+.audio-volume input[type="range"] { width: clamp(72px, 8vw, 116px); margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.audio-message { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.audition .audio-volume { margin-inline-start: auto; }
 .exercise-row {
   flex: 1 0 100%;
   display: flex;
@@ -486,6 +498,7 @@ main:has(.exercise-row) { gap: 7px; padding-bottom: 8px; }
   cursor: pointer;
   transition: r 120ms ease, fill 120ms ease;
 }
+.fretboard-svg[data-practicing] .position-marker { transition: none; }
 .position-marker.member { fill: #f8fafc; }
 .position-marker.root { fill: #ffcf67; stroke: #532d06; stroke-width: 2.5; r: 13px; }
 .position-marker.bass { fill: #72e4c6; stroke: #134e4a; stroke-width: 2.5; }
@@ -529,11 +542,11 @@ main:has(.exercise-row) { gap: 7px; padding-bottom: 8px; }
 :is(.theory-panel, .about-dialog) dt { color: var(--muted); }
 :is(.theory-panel, .about-dialog) dd { margin: 0; font-weight: 800; }
 .panel-empty { color: var(--muted); line-height: 1.55; margin: 12px 0 0; }
-.settings-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.settings-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .settings-dialog fieldset { min-width: 0; margin: 0; border-radius: 12px; border: 1px solid var(--border); padding: 12px 14px 16px; }
 .settings-dialog legend { padding-inline: 5px; font-size: 0.9rem; color: var(--accent); font-weight: 700; }
 .settings-dialog h1 { margin: 4px 0 18px; font-size: 1.35rem; }
-.settings-groups fieldset { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.settings-groups fieldset { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 10px; }
 .background-setting {
   display: grid;
   grid-template-columns: 56px 1fr auto;
@@ -544,7 +557,27 @@ main:has(.exercise-row) { gap: 7px; padding-bottom: 8px; }
 .background-setting label { grid-column: 1 / -1; }
 .background-setting input { height: 38px; padding: 3px; border-color: var(--muted); cursor: pointer; }
 .background-setting button:disabled { color: var(--muted); cursor: default; }
-.settings-dialog .instrument-settings { margin-top: 16px; }
+.settings-dialog .instrument-settings { margin-top: 12px; }
+.settings-groups .audio-settings { gap: 6px; }
+.audio-settings .toggle { min-height: 24px; }
+.settings-groups .toggle input { width: 1rem; min-height: 1rem; margin: 0; accent-color: var(--accent); }
+.settings-groups .practice-tempo { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font-size: 0.8125rem; }
+.settings-groups .practice-tempo input { grid-row: 2; grid-column: 1 / -1; width: 100%; }
+.settings-groups .practice-tempo strong { text-align: end; }
+.audio-settings .audio-volume { grid-column: 1 / -1; }
+.audio-settings .audio-volume input { flex: 1; }
+.highlight-timing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.highlight-timing strong { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.highlight-timing > div { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; white-space: nowrap; }
+.highlight-timing input[type="range"] { padding: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.highlight-timing button { justify-self: end; padding: 0; width: 36px; }
 .settings-dialog label { min-width: 0; }
 .settings-dialog select, .settings-dialog button:not(.icon-button) { font-size: 0.9rem; min-height: 38px; }
 .instrument-info, .instrument-actions, .settings-dialog .dialog-actions {
@@ -584,6 +617,7 @@ main:has(.exercise-row) { gap: 7px; padding-bottom: 8px; }
   overscroll-behavior: contain;
 }
 dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px); overflow: hidden; overscroll-behavior: contain; }
+dialog.settings-dialog { width: min(996px, calc(100vw - 32px)); padding: 16px; }
 .about-dialog { max-width: 30rem; line-height: 1.5; overscroll-behavior: contain; }
 .about-dialog .brand { flex-wrap: wrap; }
 .about-dialog h2 { margin: 0; font-size: 1.25rem; }
@@ -610,6 +644,11 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px
 }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .instrument-name { grid-column: 1 / -1; }
+@media (min-width: 1000px) {
+  .settings-dialog .instrument-settings { grid-template-columns: 1.4fr 1fr 1fr; }
+  .instrument-settings .instrument-name { grid-column: auto; }
+  .settings-dialog .dialog-actions { margin-top: 12px; }
+}
 .form-grid label, .string-grid label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 700; }
 .form-grid input, .form-grid select, .string-grid input { width: 100%; }
 .string-grid { border: 0; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -642,7 +681,6 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px
   .practice-bar { padding-inline: 9px; column-gap: 8px; }
   .practice-progress, .practice-hint { flex-basis: 66px; }
   .practice-tempo input { width: 92px; }
-  .transport { gap: 4px; }
   .transport .button:not(.play) { padding-inline: 6px; }
   .instrument-summary span { display: none; }
   .diagram-panel label { display: grid; gap: 4px; }
@@ -656,6 +694,7 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px
 }
 
 @media (max-width: 860px) {
+  .settings-groups { grid-template-columns: minmax(0, 1fr); }
   .scale-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .diagram-panel { grid-template-columns: minmax(0, 1fr); }
   .diagram-library { margin-top: 12px; }
@@ -668,7 +707,6 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px
   main { padding-inline: 8px; }
   .topbar { padding-inline: 8px; flex-wrap: wrap; gap: 4px; }
   .title-actions button { padding-inline: 6px; }
-  .settings-groups { grid-template-columns: minmax(0, 1fr); }
   .topbar .instrument-summary { max-width: 46%; }
   .display-options { margin-inline-start: 0; }
   .display-options span { padding-inline: 7px; }

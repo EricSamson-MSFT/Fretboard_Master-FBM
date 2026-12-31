@@ -31,6 +31,10 @@ export function AboutDialog({ t, onClose }: { t: Messages; onClose: () => void }
         <div><dt>{t.about.author}</dt><dd>Erix</dd></div>
         <div><dt>{t.about.license}</dt><dd lang="en">Apache License 2.0</dd></div>
       </dl>
+      <h3>{t.audio.title} · FreePats · CC0 1.0</h3>
+      <p>Finger &amp; Picked Bass YR · Andrea Biasior<br />
+        Electric Guitar FSBS Clean · FreePats<br />
+        Upright Piano KW · Gonzalo &amp; Roberto</p>
       <h3>{t.about.disclaimer}</h3>
       <p>{t.about.notice}</p>
       <div className="dialog-actions">

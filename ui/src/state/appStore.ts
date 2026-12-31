@@ -14,7 +14,8 @@ import {
   type MusicalView, type MusicSettings, type PlayerLevel,
 } from "../domain/playerLevels";
 import type { Language } from "../i18n";
-import type { PracticeSettings } from "../domain/practice";
+import { rhythmDefaults, type PracticeSettings, type RhythmSettings } from "../domain/practice";
+import { audioDefaults, type AudioSettings } from "../domain/audio";
 import { desktopStorage } from "./desktopStorage";
 
 interface FretboardDiagram extends MusicSettings {
@@ -95,7 +96,9 @@ interface AppState extends MusicSettings {
   leftHanded: boolean;
   degreeDisplay: DegreeDisplay;
   playerLevel: PlayerLevel;
-  practice: PracticeSettings;
+  practice: PracticeSettings & RhythmSettings;
+  audio: AudioSettings;
+  setAudio: (change: Partial<AudioSettings>) => void;
   setPractice: (change: Partial<PracticeSettings>) => void;
   levelViews: Partial<Record<PlayerLevel, MusicSettings>>;
   diagrams: FretboardDiagram[];
@@ -141,7 +144,9 @@ export const useAppStore = create<AppState>()(
       leftHanded: false,
       degreeDisplay: "intervals",
       playerLevel: "beginner",
-      practice: { bpm: 60, mode: "loop" },
+      practice: { ...rhythmDefaults, bpm: rhythmDefaults.defaultBpm, mode: "loop" },
+      audio: audioDefaults,
+      setAudio: change => set(({ audio }) => ({ audio: { ...audio, ...change } })),
       setPractice: (change) => set(({ practice }) => ({ practice: { ...practice, ...change } })),
       levelViews: {},
       scale: { enabled: true, parent: "C", familyId: "major", modeIndex: 0, markersOnly: false, hiddenDegrees: [] },
@@ -372,6 +377,8 @@ export const useAppStore = create<AppState>()(
         const playerLevel = "playerLevel" in saved && isPlayerLevel(saved.playerLevel)
           ? saved.playerLevel : "advanced";
         const state = { ...current, ...saved, playerLevel };
+        state.audio = { ...audioDefaults, ...state.audio };
+        state.practice = { ...rhythmDefaults, ...state.practice };
         // Older scale preferences combined label style and marker visibility.
         if (state.scale && "display" in state.scale) {
           const { display, ...scale } = state.scale;

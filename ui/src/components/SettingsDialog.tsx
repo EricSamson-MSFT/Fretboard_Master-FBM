@@ -3,6 +3,8 @@ import { INSTRUMENT_PRESETS, matchingTuning, presetTunings } from "../domain/ins
 import { playerLevels } from "../domain/playerLevels";
 import { instrumentName, languageNames, resolveLanguage, tuningName, type Messages } from "../i18n";
 import { useAppStore } from "../state/appStore";
+import { AudioSettingsGroup } from "./AudioControls";
+import { TempoControl } from "./RhythmControls";
 import { DeleteInstrumentDialog } from "./DeleteInstrumentDialog";
 import { InstrumentEditor } from "./InstrumentEditor";
 
@@ -20,6 +22,7 @@ export function SettingsDialog({ t, focusInstrument, onClose }: SettingsProps) {
   const {
     language, theme, playerLevel, leftHanded, selectedInstrument: instrument, customInstruments, appearance,
     backgroundColor, setBackgroundColor,
+    practice, setPractice,
     setLanguage, setTheme, setPlayerLevel, setLeftHanded, selectInstrument, selectTuning, setAppearance, saveCustomInstrument,
   } = useAppStore();
   const saved = customInstruments.find(item => item.id === instrument.id);
@@ -91,7 +94,15 @@ export function SettingsDialog({ t, focusInstrument, onClose }: SettingsProps) {
                 <option value="left">{t.leftHanded}</option>
               </select>
             </label>
+            <TempoControl t={t} field="defaultBpm" />
+            <TempoControl t={t} field="clickVolume" />
+            <label className="toggle">
+              <input type="checkbox" checked={practice.accent}
+                onChange={event => setPractice({ accent: event.currentTarget.checked })} />
+              {t.rhythm.accent}
+            </label>
           </fieldset>
+          <AudioSettingsGroup t={t} />
         </div>
         <fieldset className="instrument-settings form-grid">
           <legend>{t.controls}</legend>

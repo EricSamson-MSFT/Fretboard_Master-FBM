@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { version } from "../../src-tauri/tauri.conf.json";
 import App from "./App";
+import { AudioEngine } from "./audioEngine";
 import { AppTitleBar } from "./components/AppTitleBar";
 import { createCustomInstrument, INSTRUMENT_PRESETS } from "./domain/instruments";
 import { messages } from "./i18n";
@@ -551,6 +552,158 @@ it("starts new players with a guided scale and keeps natural minor relative to t
   expect(useAppStore.getState().arpeggio.direction).toBe("bridge");
 });
 
+it("auditions open strings and navigation independently, and applies the chord register to the voicing only", async () => {
+  vi.stubGlobal("AudioContext", class {});
+  const play = vi.fn();
+  const start = vi.spyOn(AudioEngine.prototype, "start").mockImplementation((_sound, _pitches, ready) => {
+    ready({ now: () => 0, play, click: vi.fn() });
+    return vi.fn();
+  });
+  const store = useAppStore.getState();
+  store.selectInstrument(INSTRUMENT_PRESETS[2]);
+  const user = userEvent.setup();
+  render(<App />);
+  const lowE = screen.getByRole("button", { name: "String 1, fret 0, E1" });
+  await user.click(lowE);
+  expect(start.mock.lastCall?.slice(0, 2)).toEqual(["finger", [28]]);
+  await user.keyboard("{ArrowRight}");
+  expect(start.mock.lastCall?.[1]).toEqual([29]);
+  expect(lowE).toHaveAttribute("aria-pressed", "true");
+  const settings = await openSettings(user);
+  await user.selectOptions(settings.getByLabelText("Instrument sound"), "piano");
+  await user.click(settings.getByLabelText("Play notes on arrow navigation"));
+  await done(user);
+  await user.click(tab("Chords"));
+  await user.click(screen.getByRole("button", { name: "Play chord" }));
+  const raised = start.mock.lastCall?.[1];
+  expect(raised).toEqual([60, 64, 67]);
+  expect(play.mock.calls.slice(-3).map(([event]) => event.offset)).toEqual([0, 0, 0]);
+  await setting(user, "Chord register", "0");
+  await restartApp();
+  await user.click(screen.getByRole("button", { name: "Strum" }));
+  expect(start.mock.lastCall?.slice(0, 2)).toEqual(["piano", [36, 40, 43]]);
+  expect(play.mock.calls.slice(-3).map(([event]) => event.offset)).toEqual([0, 0.045, 0.09]);
+  const open = screen.getByRole("button", { name: "String 1, fret 0, E1" });
+  await user.click(open);
+  await user.keyboard("{ArrowRight}");
+  expect(start.mock.lastCall?.[1]).toEqual([28]);
+  await user.keyboard("{Enter}");
+  expect(start.mock.lastCall?.[1]).toEqual([29]);
+});
+
+it("previews earlier highlights, persists the released timing and resets to zero", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const settings = await openSettings(user);
+  const slider = settings.getByRole("slider", { name: "Highlight timing" });
+  expect(slider).toHaveValue("0");
+  fireEvent.input(slider, { target: { value: "-200" } });
+  expect(slider).toHaveAttribute("aria-valuetext", "-200 ms · Earlier");
+  expect(useAppStore.getState().audio.highlightOffsetMs).toBe(0);
+  fireEvent.change(slider);
+  await done(user);
+  await restartApp();
+  const restored = await openSettings(user);
+  expect(restored.getByLabelText("Highlight timing")).toHaveValue("-200");
+  await user.click(restored.getByRole("button", { name: "Reset highlight timing" }));
+  expect(restored.getByLabelText("Highlight timing")).toHaveValue("0");
+  expect(useAppStore.getState().audio.highlightOffsetMs).toBe(0);
+});
+
+it("keeps visual practice available on an audio failure, with live gain and one volume commit", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("AudioContext", class {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(AudioEngine.prototype, "start").mockImplementation((_sound, _pitches, _ready, fail) => {
+    fail(new Error("Sample not found"));
+    return vi.fn();
+  });
+  const gain = vi.spyOn(AudioEngine.prototype, "setVolume");
+  useAppStore.getState().setView("arpeggios");
+  render(<App />);
+  const slider = screen.getByRole("slider", { name: "Instrument volume" });
+  const writes = vi.spyOn(Storage.prototype, "setItem");
+  fireEvent.input(slider, { target: { value: "65" } });
+  expect(gain).toHaveBeenLastCalledWith(65);
+  expect(writes).not.toHaveBeenCalled();
+  fireEvent.change(slider);
+  expect(writes).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  expect(screen.getByText(/Audio unavailable/)).toBeVisible();
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByText("2 / 3")).toBeVisible();
+  expect(writes).toHaveBeenCalledOnce();
+});
+
+it("keeps the last BPM across restart and only applies the separate default when reset", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "112" } });
+  const settings = await openSettings(user);
+  fireEvent.change(settings.getByLabelText("Default tempo"), { target: { value: "85" } });
+  fireEvent.change(settings.getByLabelText("Metronome volume"), { target: { value: "44" } });
+  await user.click(settings.getByLabelText("Accent first beat"));
+  await done(user);
+  expect(screen.getByLabelText("Tempo")).toHaveValue("112");
+  await restartApp();
+  expect(useAppStore.getState().practice).toMatchObject({ defaultBpm: 85, bpm: 112, clickVolume: 44, accent: false });
+  await user.click(screen.getByRole("button", { name: /Reset to default tempo/ }));
+  expect(screen.getByLabelText("Tempo")).toHaveValue("85");
+  expect(screen.getByText("85 BPM")).toBeVisible();
+});
+
+it("counts in on Play and Restart without an ongoing click, but resumes without a count-in", () => {
+  vi.useFakeTimers();
+  const store = useAppStore.getState();
+  store.setView("arpeggios");
+  store.setAudio({ muted: true });
+  const { container } = render(<App />);
+  fireEvent.change(screen.getByLabelText("Time signature"), { target: { value: "6/8" } });
+  fireEvent.change(screen.getByLabelText("Count-in"), { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("Note value"), { target: { value: "eighth" } });
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const tick = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const writes = vi.spyOn(Storage.prototype, "setItem");
+  press("Play");
+  expect(screen.getByText("Count-in · 2")).toBeVisible();
+  tick(1000);
+  expect(screen.getByText("Count-in · 1")).toBeVisible();
+  expect(container.querySelector("circle[aria-current]")).toBeNull();
+  tick(1000);
+  expect(screen.getByText("1 / 3")).toBeVisible();
+  expect(container.querySelector(".pulse [aria-current]")).toBeNull();
+  tick(334);
+  expect(screen.getByText("2 / 3")).toBeVisible();
+  press("Pause");
+  press("Resume");
+  expect(screen.getByText("2 / 3")).toBeVisible();
+  tick(334);
+  expect(screen.getByText("3 / 3")).toBeVisible();
+  press("Restart");
+  expect(screen.getByText("Count-in · 2")).toBeVisible();
+  press("Stop");
+  tick(3000);
+  expect(screen.getByText("0 / 3")).toBeVisible();
+  expect(writes).not.toHaveBeenCalled();
+});
+
+it("runs the standalone metronome without a fingering and stops it on opening Settings", () => {
+  vi.useFakeTimers();
+  const { container } = render(<App />);
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+  press("Metronome only");
+  const pulse = () => container.querySelector(".pulse [aria-current]");
+  expect(pulse()).toHaveTextContent("1");
+  act(() => vi.advanceTimersByTime(2000));
+  expect(pulse()).toHaveTextContent("3");
+  expect(container.querySelector("circle[aria-current]")).toBeNull();
+  press("Settings");
+  press("Done");
+  expect(pulse()).toBeNull();
+  expect(screen.getByRole("button", { name: "Metronome only" })).toBeEnabled();
+});
+
 it("requires a pattern, then plays the filtered scale at tempo without persisting beats or overwriting manual selection", () => {
   vi.useFakeTimers();
   const store = useAppStore.getState();
@@ -920,7 +1073,7 @@ it("bounces through descending arpeggio positions without repeating endpoints an
   const bar = within(screen.getByRole("region", { name: "Practice" }));
   const mode = bar.getByRole("combobox", { name: "Playback" });
   fireEvent.change(mode, { target: { value: "bounce" } });
-  fireEvent.change(bar.getByRole("slider"), { target: { value: "120" } });
+  fireEvent.change(bar.getByRole("slider", { name: "Tempo" }), { target: { value: "120" } });
   fireEvent.click(bar.getByRole("button", { name: "Play" }));
   const line = within(screen.getByRole("list", { name: "Arpeggio" })).getAllByRole("button");
   const order = [];
@@ -937,7 +1090,7 @@ it("bounces through descending arpeggio positions without repeating endpoints an
   fireEvent.click(bar.getByRole("button", { name: "Play" }));
   expect(line[0]).toHaveAttribute("aria-pressed", "true");
   await restartApp();
-  expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "120 BPM");
+  expect(screen.getByRole("slider", { name: "Tempo" })).toHaveAttribute("aria-valuetext", "120 BPM");
   expect(screen.getByLabelText("Playback")).toHaveDisplayValue("Once");
   expect(screen.getByRole("button", { name: "Stop" })).toBeDisabled();
 });

@@ -46,16 +46,18 @@ it("imports a pre-level profile once, preserves the original and uses only SQLit
   expect(stored).toEqual([1, expect.objectContaining({ ...legacy, playerLevel: "advanced", diagrams: [] })]);
   useAppStore.getState().setLanguage("it");
   useAppStore.getState().setLeftHanded(true);
+  useAppStore.getState().setAudio({ sound: "pick", volume: 61, register: 1 });
   await desktopStorage?.flush();
   expect(localStorage.getItem(key)).toBe(original);
-  expect(writes).toEqual([0, 1, 2]);
+  expect(writes).toEqual([0, 1, 2, 3]);
   vi.resetModules();
   const restarted = await import("./appStore");
   const read = vi.spyOn(Storage.prototype, "getItem");
   await restarted.initializeProfile(vi.fn());
   expect(read).not.toHaveBeenCalled();
   expect(restarted.useAppStore.getState()).toMatchObject({ ...legacy, language: "it", leftHanded: true });
-  expect(writes).toHaveLength(3);
+  expect(restarted.useAppStore.getState().audio).toMatchObject({ sound: "pick", volume: 61, register: 1 });
+  expect(writes).toHaveLength(4);
 });
 
 it("keeps the selected tuning override separate from the saved instrument and restores M4/M5 diagrams", async () => {
@@ -96,6 +98,17 @@ it("keeps the selected tuning override separate from the saved instrument and re
   expect(useAppStore.getState().arpeggio).not.toHaveProperty("voicing");
   expect(useAppStore.getState().arpeggio).not.toHaveProperty("shape");
   expect(localStorage.getItem(key)).toBe(raw);
+});
+
+it("keeps audio preferences from before highlight calibration and starts at zero offset", async () => {
+  const { useAppStore, initializeProfile } = await import("./appStore");
+  const audio = { sound: "piano", register: 1, volume: 42, muted: false, preview: true, arrows: false };
+  mockIPC(command => {
+    if (command === "load_profile") return [1, { ...legacy, audio }];
+    throw new Error("Unexpected write during hydration");
+  });
+  await initializeProfile(vi.fn());
+  expect(useAppStore.getState().audio).toEqual({ ...audio, highlightOffsetMs: 0 });
 });
 
 it("hydrates a rootless thirteenth from SQLite without changing the arpeggio catalog", async () => {
@@ -143,7 +156,11 @@ it.each([
   "{bad", '{"version":1,"state":{}}',
   JSON.stringify({ state: { ...legacy, diagrams: [null] } }),
   JSON.stringify({ state: { ...legacy, backgroundColor: "#XYZ123" } }),
+  JSON.stringify({ state: { ...legacy, audio: { sound: "finger", register: 2, volume: 101, muted: false, preview: true, arrows: true } } }),
+  JSON.stringify({ state: { ...legacy, audio: { sound: "pick", register: 1, volume: 50, muted: false, preview: true, arrows: true, highlightOffsetMs: -301 } } }),
   JSON.stringify({ state: { ...legacy, practice: { bpm: 0, mode: "loop" } } }),
+  JSON.stringify({ state: { ...legacy, practice: { bpm: 90, mode: "loop", defaultBpm: 241 } } }),
+  JSON.stringify({ state: { ...legacy, practice: { bpm: 90, mode: "loop", meter: "0/8" } } }),
   JSON.stringify({ state: { ...legacy, practice: { bpm: 60, mode: "loop", pattern: "groups", groupSize: 1 } } }),
   JSON.stringify({ state: { ...legacy, practice: { bpm: 60, mode: "loop", arpeggioHand: -1 } } }),
   JSON.stringify({ state: { ...legacy, scale: {} } }),

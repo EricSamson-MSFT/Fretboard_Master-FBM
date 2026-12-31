@@ -31,6 +31,7 @@ interface FretboardProps {
     onChange: (inversion: number, frets: (number | null)[], position: FretPosition | null) => void;
   };
   onAnchorChange?: (anchor: Anchor, position: FretPosition | null) => void;
+  onPreview?: (midi: number, arrow?: boolean) => void;
   hiddenDegrees?: number[];
   degreeDisplay?: DegreeDisplay;
   patternSteps?: readonly FingeredPosition[];
@@ -62,6 +63,7 @@ export function Fretboard({
   routes,
   grips,
   onAnchorChange,
+  onPreview,
   hiddenDegrees = [],
   degreeDisplay = "intervals",
   patternSteps,
@@ -169,7 +171,14 @@ export function Fretboard({
         break;
       case "ArrowDown": target = row?.nextElementSibling?.children[column]; break;
     }
-    navigate(event, target?.firstElementChild);
+    navigateToNote(event, target);
+  }
+
+  function navigateToNote(event: KeyboardEvent<SVGElement>, cell: Element | null | undefined) {
+    const destination = cell?.firstElementChild;
+    if (!(destination instanceof SVGElement) || destination === event.currentTarget) return;
+    navigate(event, destination);
+    if (destination.dataset.midi) onPreview?.(Number(destination.dataset.midi), true);
   }
 
   function renderCell({ position, degree, visible, pitch, x, y, step, start }: typeof positions[number], column: number) {
@@ -194,6 +203,7 @@ export function Fretboard({
           className={["position-marker", marker, samePitch && "unison", isSelected && "selected",
             alternate && "alternate-start", inRegion && "in-region"].filter(Boolean).join(" ")}
           role="button"
+          data-midi={position.pitch.midi}
           tabIndex={focusable ? 0 : -1}
           onFocus={() => setFocus({ stringIndex: position.stringIndex, fret: position.fret })}
           aria-label={label}
@@ -255,8 +265,10 @@ export function Fretboard({
   }
 
   function select(position: FretPosition, start?: Anchor) {
-    if (start) moveTo(start, position);
-    else onPositionSelect(position);
+    if (start) {
+      moveTo(start, position);
+      onPreview?.(position.pitch.midi);
+    } else onPositionSelect(position);
   }
 
   function selectStart() {
@@ -273,6 +285,7 @@ export function Fretboard({
     <figure className={leftHanded ? "fretboard-card mirrored" : "fretboard-card"}>
       <svg
         className="fretboard-svg"
+        data-practicing={practicing || undefined}
         viewBox={`0 0 ${width} ${endY + 36}`}
         role="group"
         aria-labelledby={`${titleId} ${descriptionId}`}
@@ -338,7 +351,7 @@ export function Fretboard({
               if (!movable || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               if (event.key === "ArrowDown") {
                 const column = leftHanded ? instrument.fretCount - tabStop.fret : tabStop.fret - firstFret;
-                navigate(event, event.currentTarget.ownerSVGElement?.querySelector('[role="row"]')?.children[column]?.firstElementChild);
+                navigateToNote(event, event.currentTarget.ownerSVGElement?.querySelector('[role="row"]')?.children[column]);
               }
               if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                 moveByKey(event);

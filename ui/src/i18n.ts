@@ -24,11 +24,28 @@ export function resolveLanguage(value: unknown): Language {
 }
 
 const en = {
+  audio: {
+    title: "Audio", sound: "Instrument sound", finger: "Fingerstyle bass", pick: "Picked bass",
+    guitar: "Clean electric guitar", piano: "Upright piano", mute: "Mute", unmute: "Unmute", volume: "Instrument volume",
+    preview: "Play selected notes", arrows: "Play notes on arrow navigation", register: "Chord register",
+    timing: "Highlight timing", earlier: "Earlier", later: "Later", resetTiming: "Reset highlight timing",
+    octave: "+1 octave", twoOctaves: "+2 octaves",
+    original: "Original", chord: "Play chord", strum: "Strum", loading: "Loading sound…",
+    failed: "Audio unavailable. Visual practice still works. Try playing again or mute audio.",
+  },
   ui: {
     general: "General", player: "Player", done: "Done", automatic: "Changes are saved automatically.",
     background: "App background", resetBackground: "Reset",
     display: "Display", fingers: "Fingers", markers: "Markers", filter: "Filters",
     minimize: "Minimize", maximize: "Maximize or restore", windowError: "Window action failed.",
+  },
+  rhythm: {
+    defaultBpm: "Default tempo", reset: "Reset to default tempo", clickVolume: "Metronome volume",
+    metronome: "Metronome", accent: "Accent first beat", meter: "Time signature", noteValue: "Note value",
+    beat: "One per beat", half: "Half notes", quarter: "Quarter notes", eighth: "Eighth notes",
+    triplet: "Eighth-note triplets", sixteenth: "Sixteenth notes", countIn: "Count-in",
+    off: "Off", oneBar: "1 bar", twoBars: "2 bars", solo: "Metronome only", stop: "Stop metronome",
+    compound: "Dotted-quarter beat", simple: "Quarter-note beat",
   },
   practice: {
     title: "Practice", play: "Play", pause: "Pause", resume: "Resume", stop: "Stop", restart: "Restart",
@@ -214,11 +231,27 @@ export type Messages = typeof en;
 export const messages: Record<Language, Messages> = {
   en,
   fr: {
+    audio: {
+      title: "Audio", sound: "Son de l’instrument", finger: "Basse aux doigts", pick: "Basse au médiator",
+      guitar: "Guitare électrique claire", piano: "Piano droit", mute: "Couper le son", unmute: "Activer le son", volume: "Volume de l’instrument",
+      preview: "Jouer les notes sélectionnées", arrows: "Jouer les notes avec les flèches", register: "Registre des accords",
+      timing: "Décalage visuel", earlier: "Plus tôt", later: "Plus tard", resetTiming: "Réinitialiser le décalage visuel",
+      octave: "+1 octave", twoOctaves: "+2 octaves",
+      original: "Original", chord: "Jouer l’accord", strum: "Gratter", loading: "Chargement du son…",
+      failed: "Son indisponible. La pratique visuelle reste possible. Réessayez ou coupez le son.",
+    },
     ui: {
       general: "Général", player: "Musicien", done: "Terminé", automatic: "Les modifications sont enregistrées automatiquement.",
       background: "Couleur de fond", resetBackground: "Réinitialiser",
       display: "Affichage", fingers: "Doigts", markers: "Repères", filter: "Filtres",
       minimize: "Réduire", maximize: "Agrandir ou restaurer", windowError: "Action impossible sur la fenêtre.",
+    },
+    rhythm: {
+      defaultBpm: "Tempo par défaut", reset: "Rétablir le tempo par défaut", clickVolume: "Volume du métronome",
+      metronome: "Métronome", accent: "Accentuer le premier temps", meter: "Mesure", noteValue: "Valeur rythmique",
+      beat: "Une par temps", half: "Blanches", quarter: "Noires", eighth: "Croches", triplet: "Triolets de croches",
+      sixteenth: "Doubles croches", countIn: "Décompte", off: "Aucun", oneBar: "1 mesure", twoBars: "2 mesures",
+      solo: "Métronome seul", stop: "Arrêter le métronome", compound: "Temps à la noire pointée", simple: "Temps à la noire",
     },
     practice: {
       title: "Exercice", play: "Lire", pause: "Pause", resume: "Reprendre", stop: "Arrêter", restart: "Recommencer",
@@ -404,11 +437,27 @@ export const messages: Record<Language, Messages> = {
     saveError: "Impossible d’enregistrer l’instrument sur cet appareil.",
   },
   es: {
+    audio: {
+      title: "Audio", sound: "Sonido del instrumento", finger: "Bajo con dedos", pick: "Bajo con púa",
+      guitar: "Guitarra eléctrica limpia", piano: "Piano vertical", mute: "Silenciar", unmute: "Activar sonido", volume: "Volumen del instrumento",
+      preview: "Tocar las notas seleccionadas", arrows: "Tocar al navegar con las flechas", register: "Registro de los acordes",
+      timing: "Ajuste visual", earlier: "Antes", later: "Después", resetTiming: "Restablecer el ajuste visual",
+      octave: "+1 octava", twoOctaves: "+2 octavas",
+      original: "Original", chord: "Tocar acorde", strum: "Rasguear", loading: "Cargando sonido…",
+      failed: "Audio no disponible. La práctica visual sigue activa. Vuelve a intentarlo o silencia el audio.",
+    },
     ui: {
       general: "General", player: "Músico", done: "Listo", automatic: "Los cambios se guardan automáticamente.",
       background: "Fondo de la aplicación", resetBackground: "Restablecer",
       display: "Mostrar", fingers: "Dedos", markers: "Marcadores", filter: "Filtros",
       minimize: "Minimizar", maximize: "Maximizar o restaurar", windowError: "No se pudo modificar la ventana.",
+    },
+    rhythm: {
+      defaultBpm: "Tempo predeterminado", reset: "Restablecer el tempo predeterminado", clickVolume: "Volumen del metrónomo",
+      metronome: "Metrónomo", accent: "Acentuar el primer pulso", meter: "Compás", noteValue: "Figura",
+      beat: "Una por pulso", half: "Blancas", quarter: "Negras", eighth: "Corcheas", triplet: "Tresillos de corcheas",
+      sixteenth: "Semicorcheas", countIn: "Cuenta previa", off: "Sin cuenta", oneBar: "1 compás", twoBars: "2 compases",
+      solo: "Solo metrónomo", stop: "Parar metrónomo", compound: "Pulso de negra con puntillo", simple: "Pulso de negra",
     },
     practice: {
       title: "Práctica", play: "Iniciar", pause: "Pausa", resume: "Reanudar", stop: "Detener", restart: "Reiniciar",
@@ -594,6 +643,22 @@ export const messages: Record<Language, Messages> = {
     saveError: "No se pudo guardar el instrumento en este dispositivo.",
   },
   de: {
+    rhythm: {
+      defaultBpm: "Standardtempo", reset: "Standardtempo wiederherstellen", clickVolume: "Metronomlautstärke",
+      metronome: "Metronom", accent: "Ersten Schlag betonen", meter: "Taktart", noteValue: "Notenwert",
+      beat: "Eine pro Schlag", half: "Halbe", quarter: "Viertel", eighth: "Achtel", triplet: "Achteltriolen",
+      sixteenth: "Sechzehntel", countIn: "Einzählen", off: "Aus", oneBar: "1 Takt", twoBars: "2 Takte",
+      solo: "Nur Metronom", stop: "Metronom stoppen", compound: "Punktierte Viertel pro Schlag", simple: "Viertel pro Schlag",
+    },
+    audio: {
+      title: "Audio", sound: "Instrumentenklang", finger: "Bass mit Fingern", pick: "Bass mit Plektrum",
+      guitar: "E-Gitarre (clean)", piano: "Klavier", mute: "Stummschalten", unmute: "Ton einschalten", volume: "Instrumentenlautstärke",
+      preview: "Ausgewählte Töne spielen", arrows: "Töne mit Pfeiltasten spielen", register: "Akkordlage (Audio)",
+      timing: "Markierungszeitpunkt", earlier: "Früher", later: "Später", resetTiming: "Markierungszeitpunkt zurücksetzen",
+      octave: "+1 Oktave", twoOctaves: "+2 Oktaven",
+      original: "Original", chord: "Akkord spielen", strum: "Anschlagen", loading: "Klang wird geladen…",
+      failed: "Ton nicht verfügbar. Visuelles Üben bleibt möglich. Erneut versuchen oder stummschalten.",
+    },
     ui: {
       general: "Allgemein", player: "Spieler", done: "Fertig", automatic: "Änderungen werden automatisch gespeichert.",
       background: "App-Hintergrund", resetBackground: "Zurücksetzen",
@@ -784,6 +849,22 @@ export const messages: Record<Language, Messages> = {
     saveError: "Das Instrument konnte auf diesem Gerät nicht gespeichert werden.",
   },
   it: {
+    rhythm: {
+      defaultBpm: "Tempo predefinito", reset: "Ripristina il tempo predefinito", clickVolume: "Volume del metronomo",
+      metronome: "Metronomo", accent: "Accenta il primo movimento", meter: "Metro", noteValue: "Figura",
+      beat: "Una per battito", half: "Minime", quarter: "Semiminime", eighth: "Crome", triplet: "Terzine di crome",
+      sixteenth: "Semicrome", countIn: "Conteggio", off: "Nessuno", oneBar: "1 battuta", twoBars: "2 battute",
+      solo: "Solo metronomo", stop: "Ferma metronomo", compound: "Battito di semiminima puntata", simple: "Battito di semiminima",
+    },
+    audio: {
+      title: "Audio", sound: "Suono dello strumento", finger: "Basso con le dita", pick: "Basso con plettro",
+      guitar: "Chitarra elettrica pulita", piano: "Pianoforte verticale", mute: "Disattiva audio", unmute: "Attiva audio", volume: "Volume strumento",
+      preview: "Suona le note selezionate", arrows: "Suona le note con le frecce", register: "Registro degli accordi",
+      timing: "Ritardo visivo", earlier: "Prima", later: "Dopo", resetTiming: "Ripristina il ritardo visivo",
+      octave: "+1 ottava", twoOctaves: "+2 ottave",
+      original: "Originale", chord: "Suona accordo", strum: "Pennata", loading: "Caricamento suono…",
+      failed: "Audio non disponibile. La pratica visiva resta attiva. Riprova o disattiva l’audio.",
+    },
     ui: {
       general: "Generale", player: "Musicista", done: "Fine", automatic: "Le modifiche vengono salvate automaticamente.",
       background: "Sfondo dell’app", resetBackground: "Ripristina",

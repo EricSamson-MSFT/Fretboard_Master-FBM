@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fretboard Master · Sound check</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--cp-bg); color: var(--cp-text); margin: 0;
+  font: 1rem/1.4 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+main { max-width: 868px; margin: auto; padding: 24px 16px; }
+header, .row, .controls, .pair { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header, .row { justify-content: space-between; }
+header strong { color: var(--cp-accent); letter-spacing: .1em; font-size: .8125rem; }
+h1 { font-size: 1.75rem; margin: 0; letter-spacing: -.03em; }
+p { margin: 8px 0; }
+small, details, .hint { color: var(--cp-text-muted); font-size: .875rem; }
+section { background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 16px; margin: 16px 0; padding: 20px; }
+label, summary { font-weight: 600; font-size: .9375rem; }
+button, select {
+  color: var(--cp-text); background: var(--cp-bg-elevated); cursor: pointer;
+  font: inherit; font-weight: 600; border: 1px solid var(--cp-border-strong);
+  border-radius: .625rem; min-height: 44px; padding: 8px 12px; max-width: 100%;
+}
+button:enabled:hover, select:hover, .bank.active { background: var(--cp-accent-soft); border-color: var(--cp-accent); }
+button:disabled { color: var(--cp-text-muted); cursor: not-allowed; border-color: var(--cp-border); }
+button.primary, #notes [aria-current] { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
+button.primary:hover { background: var(--cp-accent-hover); }
+:focus-visible { outline: 3px solid var(--cp-accent); outline-offset: 3px; }
+.pair > * { flex: 1 1 280px; min-width: 0; }
+.bank { border: 1px solid var(--cp-border); border-radius: 12px; padding: 12px; background: var(--cp-bg-elevated); }
+.bank label { display: block; color: var(--cp-accent); margin-bottom: 8px; }
+.bank select { flex: 1 1 160px; min-width: 0; }
+.bank small { display: block; margin-top: 8px; }
+.phrase select { width: 100%; margin-top: 4px; }
+#notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
+#notes button { flex: 1 1 48px; padding: 8px 4px; min-height: 52px; font-variant-numeric: tabular-nums; }
+.range { display: flex; align-items: center; gap: 8px; }
+input { accent-color: var(--cp-accent); }
+input[type=range] { flex: 1; min-width: 72px; height: 40px; margin: 0; }
+output { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.transport { border-top: 1px solid var(--cp-border); margin-top: 12px; padding-top: 16px; }
+#status { font-weight: 600; }
+#mapping { min-height: 1.4em; margin-bottom: 0; }
+#error { color: var(--cp-danger); }
+#error:empty { margin: 0; }
+details { margin-top: 16px; }
+summary, input { cursor: pointer; }
+a { color: var(--cp-accent); }
+html[lang=en] [lang=fr], html[lang=fr] [lang=en] { display: none; }
+@media (max-width: 520px) {
+  main, section, .bank { padding: 8px; }
+  section { margin: 8px 0; }
+  h1 { font-size: 1.375rem; }
+  header + p, header + p + p { font-size: .875rem; }
+  .row, .controls, .pair { gap: 8px; }
+  .bank { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+  .bank small { grid-area: 1 / 2; margin: 0; font-size: .75rem; }
+  .bank label { margin: 0; }
+  .bank .controls { grid-column: 1 / -1; }
+  .bank select { flex-basis: 140px; }
+  button, select { font-size: .875rem; padding-inline: 8px; }
+  .phrase label { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; }
+  #notes { margin-top: 8px; }
+  #notes button { min-height: 44px; flex-basis: 40px; }
+  .transport { padding-top: 8px; margin-top: 4px; }
+  #status { font-size: .875rem; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <strong>FRETBOARD MASTER</strong>
+      <h1><span lang="en">Sound check</span><span lang="fr">Test des sons</span></h1>
+    </div>
+    <select id="language" aria-label="Language / Langue">
+      <option value="en">English</option><option value="fr">Français</option>
+    </select>
+  </header>
+  <p lang="en">Same notes, same tempo. Start quietly, ideally with headphones.</p>
+  <p lang="fr">Mêmes notes, même tempo. Commencez à faible volume, de préférence au casque.</p>
+  <section>
+    <div class="pair">
+      <div class="bank" id="cardA">
+        <label for="A"><span lang="en">Sound A</span><span lang="fr">Son A</span></label>
+        <div class="controls"><select id="A"></select><button id="playA" type="button"></button></div>
+        <small id="rangeA"></small>
+      </div>
+      <div class="bank" id="cardB">
+        <label for="B"><span lang="en">Sound B</span><span lang="fr">Son B</span></label>
+        <div class="controls"><select id="B"></select><button id="playB" type="button"></button></div>
+        <small id="rangeB"></small>
+      </div>
+    </div>
+    <p class="hint" id="warning"></p>
+    <div class="pair phrase">
+      <label for="phrase"><span lang="en">Phrase</span><span lang="fr">Extrait</span><select id="phrase"></select></label>
+      <label for="register"><span lang="en">Register</span><span lang="fr">Registre</span><select id="register"></select></label>
+    </div>
+    <div id="notes"></div>
+    <p class="hint" lang="en">Tap a note to hear A, then B.</p>
+    <p class="hint" lang="fr">Cliquez sur une note pour écouter A puis B.</p>
+    <div class="pair">
+      <div class="range"><label for="tempo">Tempo</label><input id="tempo" type="range" min="30" max="240" step="1" value="100"><output for="tempo"></output></div>
+      <div class="range"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" step="1" value="35"><output for="volume"></output></div>
+    </div>
+    <div class="row transport">
+      <div class="controls">
+        <button type="button" class="primary" id="compare"><span lang="en">Play A then B</span><span lang="fr">Jouer A puis B</span></button>
+        <button type="button" id="stop" disabled><span lang="en">Stop</span><span lang="fr">Arrêter</span></button>
+      </div>
+      <span id="status" role="status"></span>
+    </div>
+    <p class="hint" id="mapping"></p>
+    <p id="error" role="alert"></p>
+  </section>
+  <p class="hint" lang="en">Listen for attack, sustain and changes in tone between notes. Try guitar against piano one octave up, then compare both basses on low B.</p>
+  <p class="hint" lang="fr">Écoutez l’attaque, la tenue et les changements de timbre. Comparez guitare et piano une octave plus haut, puis les deux basses sur le si grave.</p>
+  <details>
+    <summary><span lang="en">Recordings &amp; playback</span><span lang="fr">Enregistrements et lecture</span></summary>
+    <p lang="en">Offline WAV samples from FreePats, public domain under CC0. Original key maps, approximate level matching, no effects or pitch correction. Beyond a bank’s range the nearest edge sample is transposed further. This tests the limits, not a proposed final sound.</p>
+    <p lang="fr">Échantillons WAV hors ligne de FreePats, domaine public sous CC0. Zones de clavier d’origine, niveaux approximativement équilibrés, sans effet ni correction de justesse. Hors tessiture, l’échantillon le plus proche est transposé davantage pour tester les limites du son.</p>
+    <ul>
+      <li><a href="https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html" target="_blank" rel="noopener">Yamaha RBX · Finger Bass YR / Picked Bass YR</a> — Andrea Biasior, 2019-09-30</li>
+      <li><a href="https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html" target="_blank" rel="noopener">Fender · FSBS Clean #1</a> — FreePats, 2026-08-07</li>
+      <li><a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html" target="_blank" rel="noopener">Kawai · Upright Piano KW</a> — Gonzalo &amp; Roberto, 2019-07-03</li>
+    </ul>
+    <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0 Universal</a>
+  </details>
+</main>
+<script>
+"use strict";
+const banks = /* BANKS */ null;
+const $ = id => document.getElementById(id);
+const sides = ["A", "B"];
+const names = {
+  finger: ["Fingerstyle bass", "Basse aux doigts"],
+  pick: ["Picked bass", "Basse au médiator"],
+  guitar: ["Clean guitar", "Guitare claire"],
+  piano: ["Upright piano", "Piano droit"],
+};
+const phrases = [
+  ["G Ionian", "Sol ionien", [31, 33, 35, 36, 38, 40, 42, 43]],
+  ["G major · thirds", "Sol majeur · tierces", [31, 35, 33, 36, 35, 38, 36, 40]],
+  ["Em7 · arpeggio", "Em7 · arpège", [28, 31, 35, 38, 40, 38, 35, 31]],
+  ["Gmaj7 · chord", "Gmaj7 · accord", [31, 38, 42, 47]],
+  ["Repeated E", "Mi répété", [28, 28, 28, 28, 40, 40, 40, 40]],
+  ["Low B · Drop D · open strings", "Si grave · Drop D · cordes à vide", [23, 26, 28, 33, 38, 43, 48]],
+  ["Shared range · chromatic", "Tessiture commune · chromatique", [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]],
+];
+const text = (en, fr) => $("language").value === "fr" ? fr : en;
+const note = midi => "C C# D D# E F F# G G# A A# B".split(" ")[midi % 12] + (Math.floor(midi / 12) - 1);
+const selected = side => $(side).value;
+const bank = side => banks[selected(side)];
+const pitches = () => phrases[$("phrase").selectedIndex][2].map(key => key + Number($("register").value));
+const outside = (regions, key) => key < regions[0].low || key > regions.at(-1).high;
+function region(regions, key) {
+  const mapped = Math.max(regions[0].low, Math.min(key, regions.at(-1).high));
+  const match = regions.find(r => r.low <= mapped && mapped <= r.high);
+  if (!match) throw new Error(`No sample for ${note(key)}`);
+  return match;
+}
+
+function refresh() {
+  stop();
+  $("error").textContent = "";
+  const keys = pitches();
+  const warnings = [];
+  for (const side of sides) {
+    const regions = bank(side);
+    const range = `${note(regions[0].low)} – ${note(regions.at(-1).high)}`;
+    $("range" + side).textContent = `${text("Mapped range", "Tessiture couverte")} · ${range}`;
+    const beyond = [...new Set(keys.filter(key => outside(regions, key)).map(note))];
+    if (beyond.length) warnings.push(`${side}: ${beyond.join(", ")}`);
+  }
+  $("warning").textContent = warnings.length
+    ? text("Outside the map · extra transposition: ", "Hors tessiture · transposition supplémentaire : ") + warnings.join(" / ") : "";
+  $("notes").replaceChildren(...keys.map((key, i) => {
+    const button = document.createElement("button");
+    button.textContent = note(key);
+    button.setAttribute("aria-label", `${i + 1} · ${note(key)} · ${text("A then B", "A puis B")}`);
+    button.onclick = () => play(sides, i);
+    return button;
+  }));
+}
+
+function localize() {
+  document.documentElement.lang = $("language").value;
+  function options(id, entries, fallback) {
+    const value = $(id).value || fallback;
+    $(id).replaceChildren(...Object.entries(entries).map(([key, labels]) => new Option(text(...labels), key)));
+    $(id).value = value;
+  }
+  options("A", names, "finger");
+  options("B", names, "pick");
+  options("phrase", phrases, "0");
+  options("register", {0: ["Bass · original", "Basse · original"], 12: ["+1 octave", "+1 octave"], 24: ["+2 octaves", "+2 octaves"]}, "0");
+  for (const side of sides) $("play" + side).textContent = `${text("Play", "Jouer")} ${side}`;
+  refresh();
+}
+
+let context, master, active;
+const buffers = new Map();
+// Fixed bank trims based on the first 500 ms of the recordings. Keep the
+// dynamics between notes intact instead of normalizing every attack.
+const trim = { finger: 0.79, pick: 1, guitar: 0.86, piano: 0.98 };
+function decode(sample) {
+  if (!buffers.has(sample)) {
+    const bytes = Uint8Array.from(atob(sample.wav), char => char.charCodeAt(0));
+    buffers.set(sample, context.decodeAudioData(bytes.buffer).catch(error => {
+      buffers.delete(sample);
+      throw error;
+    }));
+  }
+  return buffers.get(sample);
+}
+
+function stop() {
+  if (active) {
+    const now = context.currentTime;
+    active.bus.gain.setTargetAtTime(0, now, 0.004);
+    for (const source of active.sources) source.stop(now + 0.025);
+    cancelAnimationFrame(active.frame);
+    active = undefined;
+  }
+  $("stop").disabled = true;
+  $("status").textContent = text("Ready", "Prêt");
+  $("mapping").textContent = "";
+  for (const side of sides) $("card" + side).classList.remove("active");
+  for (const button of $("notes").children) button.removeAttribute("aria-current");
+}
+
+function sound(ctx, bus, buffer, semitones, start, duration, level) {
+  const source = ctx.createBufferSource();
+  const envelope = ctx.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = 2 ** (semitones / 12);
+  const end = start + Math.min(duration, buffer.duration / source.playbackRate.value);
+  envelope.gain.setValueAtTime(0, start);
+  envelope.gain.linearRampToValueAtTime(level, start + 0.002);
+  envelope.gain.setValueAtTime(level, end - Math.min(0.085, (end - start) / 3));
+  envelope.gain.linearRampToValueAtTime(0, end);
+  source.connect(envelope).connect(bus);
+  source.start(start);
+  source.stop(end);
+  return source;
+}
+
+async function play(order, index) {
+  stop();
+  $("error").textContent = "";
+  let run;
+  try {
+    if (!context) {
+      context = new AudioContext();
+      master = context.createGain();
+      master.gain.value = $("volume").valueAsNumber / 100;
+      master.connect(context.destination);
+    }
+    run = { bus: context.createGain(), sources: [] };
+    active = run;
+    run.bus.connect(master);
+    $("stop").disabled = false;
+    $("status").textContent = text("Loading…", "Chargement…");
+    const chord = index === undefined && $("phrase").value === "3";
+    const beat = 60 / $("tempo").valueAsNumber;
+    const keys = pitches();
+    const indices = index === undefined ? keys.map((_, i) => i) : [index];
+    const duration = index !== undefined ? 2.4 : chord ? 3 * beat : beat * 0.95;
+    const length = chord || index !== undefined ? duration : indices.length * beat;
+    const events = order.flatMap((side, pass) => indices.map((i, j) => {
+      const sample = region(bank(side), keys[i]);
+      const offset = pass * (length + 0.45) + (chord ? 0 : j * beat);
+      return { side, i, sample, offset, shift: keys[i] - sample.root };
+    }));
+    const [, decoded] = await Promise.all([context.resume(), Promise.all(events.map(e => decode(e.sample)))]);
+    if (active !== run) return;
+    const start = context.currentTime + 0.04;
+    for (const [i, event] of events.entries()) {
+      const level = 0.85 * trim[selected(event.side)] / (chord ? indices.length : 1);
+      run.sources.push(sound(context, run.bus, decoded[i], event.shift, start + event.offset, duration, level));
+    }
+    let previous;
+    function update() {
+      if (active !== run) return;
+      const elapsed = context.currentTime - start;
+      if (elapsed >= events.at(-1).offset + duration) return stop();
+      const current = events.find(e => elapsed >= e.offset && elapsed < e.offset + duration);
+      if (current !== previous) {
+        previous = current;
+        for (const side of sides) $("card" + side).classList.toggle("active", side === current?.side);
+        Array.from($("notes").children).forEach((button, i) => {
+          if (current && (chord || current.i === i)) button.setAttribute("aria-current", "step");
+          else button.removeAttribute("aria-current");
+        });
+        if (current) {
+          $("status").textContent = `${current.side} · ${text(...names[selected(current.side)])}`;
+          $("mapping").textContent = events.filter(e => e.offset === current.offset).map(e => {
+            if (!e.shift) return `${note(keys[e.i])} · ${text("recorded pitch", "hauteur enregistrée")}`;
+            const delta = `${e.shift > 0 ? "+" : ""}${e.shift}`;
+            const unit = Math.abs(e.shift) === 1 ? text("semitone", "demi-ton") : text("semitones", "demi-tons");
+            return `${note(e.sample.root)} → ${note(keys[e.i])} (${delta} ${unit})`;
+          }).join("  ·  ");
+        }
+      }
+      run.frame = requestAnimationFrame(update);
+    }
+    update();
+  } catch (error) {
+    if (active !== run) return;
+    stop();
+    $("error").textContent = `${text("Cannot play audio", "Lecture impossible")} : ${error.message}`;
+  }
+}
+
+for (const id of ["tempo", "volume"]) {
+  const input = $(id);
+  input.oninput = () => {
+    const value = input.value + (id === "tempo" ? " BPM" : "%");
+    document.querySelector(`output[for="${id}"]`).value = value;
+    input.setAttribute("aria-valuetext", value);
+    if (id === "tempo") stop();
+    else if (master) master.gain.setTargetAtTime(input.valueAsNumber / 100, context.currentTime, 0.01);
+  };
+  input.oninput();
+}
+for (const id of [...sides, "phrase", "register"]) $(id).onchange = refresh;
+for (const side of sides) $("play" + side).onclick = () => play([side]);
+$("compare").onclick = () => play(sides);
+$("stop").onclick = stop;
+document.addEventListener("keydown", event => { if (event.key === "Escape") stop(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+$("language").value = navigator.language.startsWith("fr") ? "fr" : "en";
+$("language").onchange = localize;
+if (banks) localize();
+else {
+  $("error").textContent = "This is the source template. Run node prototypes\\audio\\build.mjs and open target\\FBM-Audition.html.";
+  for (const control of document.querySelectorAll("select, button, input")) control.disabled = true;
+}
+</script>
+</body>
+</html>

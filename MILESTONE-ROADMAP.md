@@ -8,4 +8,6 @@
    - **Pre-M6 integration (A–H)**: Separate musical views, directional hand positions, movable regions, extended grips and barrés, and the [visual practice player](README.md#visual-practice) with cycles, locked regions and horizontal runs. Phase H consolidates movement cues, shared controls, keyboard navigation, diagram recall and regression checks. Progression optimization remains in Milestone 6.
 6. **Milestone 6 - Progressions and voice leading**: Progression editing, optimization, and transition visualization.
 7. **Milestone 7 - Intelligent coach**: Exercises, identification, walking bass, and adaptive practice.
-8. **Milestone 8 - Advanced experience**: Audio, import/export, practice tracking, and usability improvements.
+8. **Milestone 8 - Advanced experience**
+   - **M8-A (A1–A5), v0.5.8**: The 0.5 series remains on Milestone 5, and the final 8 marks the first part of Milestone 8 brought forward before M6: [offline sound, interactive auditions and audible practice](README.md#audio-and-note-previews) and [metronome and rhythm tools](README.md#tempo-metronome-and-count-in).
+   - **M8-B, deferred**: [Musical expression (M8-B1) and optional MIDI integration (M8-B2)](AUDIO_ENGINE_SPECS.md), diagram import/export, practice tracking and further usability work.

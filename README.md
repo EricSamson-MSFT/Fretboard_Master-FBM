@@ -16,7 +16,7 @@ Download the universal **.dmg** from [GitHub Releases](https://github.com/EricSa
 
 ## Code signing policy
 
-FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.5.5 Windows installers and macOS update archive have Tauri updater signatures. These do not replace Windows Authenticode or Apple Developer ID signing. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
+FBM is open source under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The v0.5.8 Windows installers and macOS update archive have Tauri updater signatures. These do not replace Windows Authenticode or Apple Developer ID signing. **FBM has not yet applied to SignPath Foundation.** The following policy is proposed for future Authenticode-signed releases:
 
 - Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 - Author, reviewer of external contributions, and signing approver: [Erix (repository owner)](https://github.com/EricSamson-MSFT). Signing requires manual approval of the reviewed source and GitHub-hosted build. The certificate identifies SignPath Foundation, not the app author.
@@ -122,13 +122,33 @@ On a standard four-string bass, try **C → Major seventh → To head** at Inter
 
 ### Visual practice
 
-Use the practice bar below the neck in **Scales** or **Arpeggios**. In Scales, choose a fingering first: **Full neck** shows alternatives, not a single ordered route. Playback follows the displayed pattern, skips hidden degrees and respects arpeggio direction and closing octave. It is visual only; there is no audio.
+Use the practice bar below the neck in **Scales** or **Arpeggios**. In Scales, choose a fingering first: **Full neck** shows alternatives, not a single ordered route. Playback sounds and highlights each occurrence in the displayed pattern, skips hidden degrees and respects arpeggio direction and closing octave. Mute the speaker for silent visual practice.
 
 - **Play** starts a simple run at the selected step or the first note. Cycles, groups and interval exercises start at the beginning. **Pause** holds the current note. **Resume** continues from there. **Restart** immediately plays from the first note, and **Stop** restores the position you selected before playback.
 - **Previous note** and **Next note** wrap at the ends and pause a running sequence for inspection. During a cycle, group or interval exercise, selecting a note in the current phrase pauses on that occurrence. Stop the exercise to move the starting region.
-- **Tempo** sets one note per beat, from 30 to 240 BPM (default 60). **Loop** repeats the current pattern by default. **Once** holds the final note. **Back and forth** reverses at each end without repeating the turning note, for example C–E–G–E–C.
+- **Tempo** sets the beat from 30 to 240 BPM (initially 60). **Loop** repeats the current pattern by default. **Once** holds the final note. **Back and forth** reverses at each end without repeating the turning note, for example C–E–G–E–C.
 
-FBM remembers the exercise options, tempo and playback mode, not the running timer or highlighted beat. Opening Settings or About, or hiding the app page, pauses playback. Changing the exercise stops it. Chords are held simultaneously and do not use this bar.
+FBM remembers the exercise options, tempo and playback mode, not the running timer or highlighted beat. Opening Settings or About, or hiding the app page, pauses playback. Changing the exercise stops it. Chords have separate audition controls.
+
+### Tempo, metronome and count-in
+
+FBM reopens at the last tempo you used. Set **Settings → Player → Default tempo** to your preferred reset value. This does not change the current tempo. Press **↺** beside the practice tempo to apply it.
+
+- Check **Metronome** to hear clicks alongside an exercise. Select **Metronome only** to practice without a fingering or to keep time while auditioning notes and chords. **Stop metronome** ends the standalone click. The first beat is accented by default. Adjust **Metronome volume** and **Accent first beat** in **Settings → Player**. The click and count-in are independent of **Instrument volume**, even at 0%. The speaker button mutes both, leaving the beat indicator active.
+- **Count-in** gives you one or two bars before Play or Restart, even with the ongoing metronome off. Resume and loop turns do not repeat it. The countdown shows beats remaining.
+- In **2/4, 3/4, 4/4, 5/4 and 7/4**, BPM counts quarter notes. In **6/8, 9/8 and 12/8**, it counts dotted quarters (2, 3 and 4 clicks per bar respectively).
+- **Note value** defaults to one note per click. Half notes, quarters, eighths, eighth-note triplets and sixteenths keep their musical durations. Try **6/8 → Eighth notes → 1 bar** at 80 BPM: two clicks lead in, then three notes fit each click. Looping a phrase does not restart the bar.
+
+### Audio and note previews
+
+Audio works offline. Start with the speaker and volume controls below the neck (default 35%). In **Settings → Audio**:
+
+- **Instrument sound** defaults to fingerstyle bass for bass, clean electric guitar for guitar, and upright piano for Other. Choose any of those or picked bass independently of the physical instrument. Outside the sampled range, FBM transposes the nearest edge recording; extreme pitches can sound less natural.
+- **Play selected notes** sounds a clicked fret, open string, starting ring, Enter/Space selection or manual note step. **Play notes on arrow navigation** previews the focused fret without selecting it. Both options start enabled and can be turned off independently. Auditioning a note pauses a running exercise.
+- **Highlight timing** adjusts the visual cues during audible practice. Start at **0 ms**. If you hear the note first, move toward **Earlier** (negative); if you see it first, move toward **Later** (positive). Adjust in 10 ms steps up to 300 ms either way. The reset button restores zero. The setting is saved across sessions, not per audio device. It does not change tempo, silent practice or individual previews.
+- **Chord register** defaults to **+2 octaves** for clarity. Choose Original or +1 octave to lower it. In Chords, **Play chord** sounds the displayed voicing together; **Strum** rolls through the selected grip from low string to high, or through the pitches of a full-neck voicing. The offset never changes the diagram, individual fret previews, scales or arpeggios.
+
+The [FreePats recordings](./ui/public/audio/SOURCES.txt) are bundled under [CC0](./ui/public/audio/CC0.txt). No external synthesizer, MIDI device or sample download is required. If audio cannot start, FBM reports the problem and keeps visual practice available.
 
 ### Practice exercises
 

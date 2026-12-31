@@ -194,7 +194,11 @@ Bb leads down a semitone to A. F# belongs to G major but not to the Am triad. Th
 
 ### 7.2\.<!-- MIG:HEADING-NUMBER --> Animated phrasing
 
-**Available now (F):** visual playback follows one selected scale fingering or arpeggio, one note per beat. Full neck does not specify a route, so it requires a fingering first. The current note is outlined while the pattern, tonic, reference region and finger instructions remain visible. Previous and Next allow manual practice. Pause holds a note, Restart plays from the beginning, and Stop restores the original selection. Audio is separate.
+**Available now (F and M8-A):** playback follows one selected scale fingering or arpeggio, one note per beat by default. Full neck does not specify a route, so it requires a fingering for playback but not for the standalone metronome. The current note is outlined while the pattern, tonic, reference region and finger instructions remain visible. Previous and Next allow manual practice. Pause silences the note but holds the cursor, Restart plays from the beginning, and Stop restores the original selection. Mute retains visual practice.
+
+**Rhythm:** in 4/4, eighth notes divide a quarter-note beat in two. In 6/8, they divide a dotted-quarter beat in three. Both meters can use the same BPM while producing different note rates. Count-in bars follow the selected meter. A phrase crossing a bar line does not move the first-beat accent.
+
+**Chord auditions:** play the selected voicing together or strum it. Raise the entire chord two octaves by default so low voices remain distinct. This is an audio preference, not a voicing change. Individual frets, scales and arpeggios always use the actual register.
 
 **Loop** is the default. **Once** holds the last note; **Back and forth** reverses the sequence without doubling the endpoints. For C major with a closing octave this gives C–E–G–C–G–E–C. This turnaround is within one exercise, not a change of mode. FBM saves practice preferences, not each passing note.
 
@@ -267,7 +271,7 @@ The guiding decision from [UI_IMPROVEMENTS.md](./UI_IMPROVEMENTS.md) was to **ke
 
 - **Above the neck:** Scales and Arpeggios share the direction and string controls. Horizontal direction concerns the starting hand and order of modes; vertical direction concerns the order of notes in the phrase. Choose the exercise below the neck. Filters, string restrictions and chord octave shifts expand without losing their settings.
 - **Movement cues:** two notes on the same string can require moving the same finger to a new fret. Keep that fingering and show **Move finger**. A whole-hand shift is a separate instruction, based on the change in index-finger position since the previous note actually played. For example, a complete scale can shift out on the low Drop D string and back again at the tonic.
-- **Keyboard:** Tab reaches the neck once. Arrows move focus without sounding or selecting another note. Enter or Space selects. Up from the top string reaches a movable region; Down returns to the notes.
+- **Keyboard:** Tab reaches the neck once. Arrows move focus and can preview a note without selecting it. Enter or Space selects. The two sound preferences are independent. Up from the top string reaches a movable region; Down returns to the notes.
 - **Display:** Intervals and Notes set the notation for markers and degree labels. Fingers and Markers change the neck overlay without discarding that notation. A finger number is meaningful only when a physical fingering exists.
 - **Settings:** the title bar shows the current instrument and provides a shortcut to its settings. Language, theme, background, player level, handedness and instrument management belong here. The native background picker applies across the interface with contrasting text and icons. Reset restores the theme colors without changing the fretboard finish.
 - **What is remembered:** each level keeps its own musical choices. A diagram saves the actual start and region when applicable. A short-neck octave that requires wrapping restores Mode cycle on load; other diagrams leave that choice alone. Global display preferences are preserved. A diagram requiring a higher level remains listed with an explanation.

@@ -6,7 +6,8 @@ import { isPlayerLevel, musicalViews } from "../domain/playerLevels";
 import { directions, extensions } from "../domain/handPaths";
 import { scaleFamilies, tonalities } from "../domain/scales";
 import { directQualities, sevenths, triads } from "../domain/chords";
-import { arpeggioExercises, groupSizes, maxTempo, minTempo, patterns, repeatModes, scaleOrders } from "../domain/practice";
+import { maxHighlightOffsetMs, registers, sounds } from "../domain/audio";
+import { arpeggioExercises, countIns, groupSizes, maxTempo, meters, minTempo, noteValues, patterns, repeatModes, scaleOrders } from "../domain/practice";
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -69,8 +70,26 @@ function validateProfile(state: unknown) {
       (typeof state.backgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(state.backgroundColor))) {
     throw new Error("Invalid app background color in the saved profile");
   }
+  const audio = state.audio;
+  if (audio !== undefined && (!record(audio) ||
+      (audio.sound !== "auto" && !sounds.some(sound => sound === audio.sound)) ||
+      !registers.some(register => register === audio.register) ||
+      ("highlightOffsetMs" in audio && (typeof audio.highlightOffsetMs !== "number" ||
+        !Number.isInteger(audio.highlightOffsetMs) || Math.abs(audio.highlightOffsetMs) > maxHighlightOffsetMs)) ||
+      typeof audio.volume !== "number" || !Number.isInteger(audio.volume) || audio.volume < 0 || audio.volume > 100 ||
+      typeof audio.muted !== "boolean" || typeof audio.preview !== "boolean" || typeof audio.arrows !== "boolean")) {
+    throw new Error("Invalid audio settings in the saved profile");
+  }
   const practice = state.practice;
   if (practice !== undefined && (!record(practice) || !repeatModes.some(mode => mode === practice.mode) ||
+      ("defaultBpm" in practice && !validTempo(practice.defaultBpm)) ||
+      ("meter" in practice && !meters.some(meter => meter === practice.meter)) ||
+      ("noteValue" in practice && !noteValues.some(value => value === practice.noteValue)) ||
+      ("countIn" in practice && !countIns.some(count => count === practice.countIn)) ||
+      ("metronome" in practice && typeof practice.metronome !== "boolean") ||
+      ("accent" in practice && typeof practice.accent !== "boolean") ||
+      ("clickVolume" in practice && (typeof practice.clickVolume !== "number" || !Number.isInteger(practice.clickVolume) ||
+        practice.clickVolume < 0 || practice.clickVolume > 100)) ||
       ("pattern" in practice && !patterns.some(value => value === practice.pattern)) ||
       ("groupSize" in practice && !groupSizes.some(value => value === practice.groupSize)) ||
       ("scaleOrder" in practice && !scaleOrders.some(value => value === practice.scaleOrder)) ||
@@ -80,7 +99,7 @@ function validateProfile(state: unknown) {
       ("adaptiveInversion" in practice && typeof practice.adaptiveInversion !== "boolean") ||
       ("arpeggioHand" in practice && !validRegion(practice.arpeggioHand, 0)) ||
       ("scaleHand" in practice && !validRegion(practice.scaleHand, 1)) ||
-      typeof practice.bpm !== "number" || !Number.isInteger(practice.bpm) || practice.bpm < minTempo || practice.bpm > maxTempo)) {
+      !validTempo(practice.bpm))) {
     throw new Error("Invalid practice settings in the saved profile");
   }
   const custom = parseInstruments(state.customInstruments);
@@ -101,6 +120,10 @@ function validateProfile(state: unknown) {
     throw new Error("Invalid musical workspace in the saved profile");
   }
   return state;
+}
+
+function validTempo(value: unknown) {
+  return typeof value === "number" && Number.isInteger(value) && value >= minTempo && value <= maxTempo;
 }
 
 function validRegion(hand: unknown, min: number) {

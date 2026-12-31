@@ -1,0 +1,20 @@
+Fretboard Master - FreePats recordings (CC0 1.0 Universal)
+https://creativecommons.org/publicdomain/zero/1.0/
+See CC0.txt for the dedication distributed with all four banks.
+
+Original mono WAV recordings, renamed to their SFZ pitch_keycenter or key
+(MIDI number). No sample data was changed. Playback uses key ranges, gain
+trims, transposition and short fades, not the original SFZ loop programs.
+
+finger/ and pick/ - Yamaha RBX electric bass, Andrea Biasior, 2019-09-30
+https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html
+https://github.com/freepats/electric-bass-YR/releases/download/2019-09-30/FingerBassYR-SFZ+WAV-20190930.7z
+https://github.com/freepats/electric-bass-YR/releases/download/2019-09-30/PickedBassYR-SFZ+WAV-20190930.7z
+
+guitar/ - Fender electric guitar, FSBS Clean #1 bridge small, FreePats, 2026-08-07
+https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
+https://github.com/freepats/electric-guitar-FSBS-clean/releases/download/2026-08-07/EGuitarFSBS-clean-bridge-small-SFZ+WAV-20260807.7z
+
+piano/ - Kawai Upright Piano KW small, Gonzalo and Roberto, 2019-07-03
+https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html
+https://freepats.zenvoid.org/Piano/UprightPianoKW/UprightPianoKW-small-SFZ-20190703.7z

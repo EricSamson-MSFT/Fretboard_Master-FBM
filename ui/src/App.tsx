@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { AboutDialog } from "./components/AboutDialog";
 import { AppTitleBar } from "./components/AppTitleBar";
+import { VolumeControl } from "./components/AudioControls";
 import { ArpeggioPanel } from "./components/ArpeggioPanel";
 import { ChordPanel } from "./components/ChordPanel";
 import { DiagramControls } from "./components/DiagramControls";
@@ -9,6 +10,7 @@ import { DiagramPanel } from "./components/DiagramPanel";
 import { FingeringPanel } from "./components/FingeringPanel";
 import { Fretboard } from "./components/Fretboard";
 import { PracticeBar } from "./components/PracticeBar";
+import { RhythmControls } from "./components/RhythmControls";
 import { arpeggioExercise, exerciseOptions, scaleExercise } from "./domain/exercises";
 import { ScalePanel } from "./components/ScalePanel";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -56,7 +58,7 @@ export default function App() {
     leftHanded,
     degreeDisplay,
     playerLevel,
-    practice,
+    practice, audio,
     setPractice,
     view,
     arpeggio, setArpeggio,
@@ -139,7 +141,7 @@ export default function App() {
   const degrees = phrase?.chord?.degrees ?? chord?.degrees ?? (enabled ? currentScale.degrees : undefined);
   const shownSteps = phrase?.steps ?? (transport.status || locked || (options.strings && !options.cycle) ? steps :
     routes?.steps ?? pattern?.steps.filter(s => !preferences.hiddenDegrees.includes(s.degree)) ?? []);
-  const shownIndex = transport.status ? stepIndex - (phrase?.offset ?? 0) : shownSteps.findIndex(step =>
+  const shownIndex = transport.loading ? -1 : transport.status ? stepIndex - (phrase?.offset ?? 0) : shownSteps.findIndex(step =>
     step.stringIndex === selectedPosition?.stringIndex && step.fret === selectedPosition.fret);
   const movingStep = options.strings && shownSteps[shownIndex];
   const startAnchor = activeRoute?.anchors[activeRoute.index];
@@ -177,7 +179,7 @@ export default function App() {
               voicing={harmony.voicing} shapes={harmony.shapes} shape={harmony.shape}
               canPlayRootless={harmony.canPlayRootless} stringCount={selectedInstrument.strings.length}
               preferences={{ ...chordSettings, hiddenDegrees: harmony.hiddenDegrees }}
-              degreeDisplay={degreeDisplay} onChange={setChord}
+              degreeDisplay={degreeDisplay} onChange={change => { transport.stop(); setChord(change); }}
             />
           ) : enabled && (
             <ScalePanel t={t} level={playerLevel} scale={currentScale} preferences={preferences}
@@ -215,6 +217,7 @@ export default function App() {
             lock={lock}
             grips={harmony?.grips}
             onAnchorChange={setPathAnchor}
+            onPreview={transport.preview}
             selectedPosition={selectedPosition}
             practicing={!!transport.status}
             onPositionSelect={transport.select}
@@ -262,16 +265,37 @@ export default function App() {
           </aside>
         </section>
 
-        {(routes || (view === "scales" && enabled)) && (
+        {transport.audioError && <p className="audio-message" aria-live="polite">{t.audio.failed}</p>}
+        {(routes || (view === "scales" && enabled)) ? (
           <PracticeBar t={t} transport={transport} exercise={exercise} options={options} currentScale={currentScale}
             initialHand={startAnchor?.hand ?? path?.anchor?.hand ?? (routes && arpeggio.anchor?.hand) ?? 1}
             onRegionChange={changeRegion}
             needsPattern={!routes && !fingering} arpeggio={!!routes} />
+        ) : (
+          <section className="practice-bar audition" aria-label={t.audio.title}>
+            <RhythmControls t={t} transport={transport} standaloneOnly />
+            {voicing && (
+              <>
+                <button type="button" className="button primary" disabled={audio.muted}
+                  onClick={() => transport.auditionChord(voicing.pitches, false)}>{t.audio.chord}</button>
+                <button type="button" className="button" disabled={audio.muted}
+                  onClick={() => {
+                    const strings = harmony?.shape?.positions;
+                    const pitches = strings ? [...strings].sort((a, b) => a.stringIndex - b.stringIndex).map(p => p.pitch)
+                      : voicing.pitches;
+                    transport.auditionChord(pitches, true);
+                  }}>{t.audio.strum}</button>
+                <button type="button" className="button" onClick={transport.stop}>{t.practice.stop}</button>
+                <span>{t.audio.register}: {[t.audio.original, t.audio.octave, t.audio.twoOctaves][audio.register]}</span>
+              </>
+            )}
+            <VolumeControl t={t} onPreview={transport.previewVolume} />
+          </section>
         )}
         <DiagramPanel t={t} canSave={!activeRoute || activeRoute.steps.length > 0} chordFrets={harmony?.shape?.frets} />
       </main>
 
-      {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={activeDialog !== null || transport.playing} />}
+      {import.meta.env.PROD && isTauri() && <UpdatePrompt t={t} defer={activeDialog !== null || transport.playing || transport.solo} />}
       {activeDialog === "about" && <AboutDialog t={t} onClose={() => setActiveDialog(null)} />}
       {(activeDialog === "settings" || activeDialog === "instrument") && (
         <SettingsDialog t={t} focusInstrument={activeDialog === "instrument"} onClose={() => setActiveDialog(null)} />

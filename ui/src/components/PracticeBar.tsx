@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { arpeggioExercises, groupSizes, maxTempo, minTempo, patterns, repeatModes } from "../domain/practice";
+import { arpeggioExercises, groupSizes, patterns, repeatModes } from "../domain/practice";
 import type { Exercise, ExerciseOptions } from "../domain/exercises";
 import type { ScaleInstance } from "../domain/scales";
 import type { Messages } from "../i18n";
 import { useAppStore } from "../state/appStore";
 import type { usePractice } from "../state/usePractice";
+import { VolumeControl } from "./AudioControls";
+import { RhythmControls, TempoControl } from "./RhythmControls";
 
 interface PracticeBarProps {
   t: Messages;
@@ -55,20 +56,6 @@ export function PracticeBar({
   const offset = options.bounce ? Math.min(local, notes.length - 1 - local) : local;
   const group = Math.floor(offset / size) * size;
   const playLabel = playing ? text.pause : status === "paused" ? text.resume : text.play;
-  const slider = useRef<HTMLInputElement>(null);
-  const [tempo, setTempo] = useState(practice.bpm);
-
-  useEffect(() => {
-    const input = slider.current;
-    if (!input) return;
-    // Preview the slider while dragging, but commit just once to SQLite on release.
-    const commit = () => {
-      setTempo(input.valueAsNumber);
-      setPractice({ bpm: input.valueAsNumber });
-    };
-    input.addEventListener("change", commit);
-    return () => input.removeEventListener("change", commit);
-  }, [setPractice]);
 
   return (
     <section className="practice-bar" aria-label={text.title}>
@@ -160,6 +147,7 @@ export function PracticeBar({
           {limit}
         </div>
       )}
+      <RhythmControls t={t} transport={transport} />
       <div className="transport">
         <button type="button" className="button" onClick={restart} disabled={!length}
           title={text.restart} aria-label={text.restart}>
@@ -181,40 +169,37 @@ export function PracticeBar({
           title={t.fingering.next} aria-label={t.fingering.next}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 3h2v14h-2zM3 3l11 7-11 7z" /></svg>
         </button>
-        <button type="button" className="button" onClick={stop} disabled={!status} title={text.stop} aria-label={text.stop}>
+        <button type="button" className="button" onClick={stop} disabled={!status && !transport.solo} title={text.stop} aria-label={text.stop}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v14H3z" /></svg>
         </button>
       </div>
       {length > 0 ? (
         <div className="practice-progress">
           <div className="practice-count">
-            <span>{index + 1} / {length}</span>
+            {transport.pulse?.remaining ? <strong>{t.rhythm.countIn} · {transport.pulse.remaining}</strong> :
+              transport.loading ? <span aria-live="polite">{t.audio.loading}</span> : <span>{index + 1} / {length}</span>}
             {options.pattern !== "run" && (
               <span className="exercise-notes">
                 {notes.slice(group, group + size).map((step, i) => (
-                  <span key={i} aria-current={index >= 0 && group + i === offset ? "step" : undefined}>
+                  <span key={i} aria-current={!transport.loading && index >= 0 && group + i === offset ? "step" : undefined}>
                     {currentScale.degrees[step.degree - 1].note.name}
                   </span>
                 ))}
               </span>
             )}
           </div>
-          <progress value={index + 1} max={length} aria-label={text.progress} />
+          <progress value={transport.loading ? 0 : index + 1} max={length} aria-label={text.progress} />
         </div>
       ) : <span className="practice-hint">{needsPattern ? text.choose :
         !exercise.blocked && (options.pattern !== "run" || options.arp === "rotations") ? text.tooFew : text.unavailable}</span>}
-      <div className="practice-tempo">
-        <label htmlFor="practice-tempo">{text.tempo}</label>
-        <input id="practice-tempo" ref={slider} type="range" min={minTempo} max={maxTempo} step={1}
-          defaultValue={practice.bpm} aria-valuetext={`${tempo} BPM`} onInput={e => setTempo(e.currentTarget.valueAsNumber)} />
-        <strong>{tempo} BPM</strong>
-      </div>
+      <TempoControl t={t} />
       <label htmlFor="practice-mode">
         {text.repeat}
         <select id="practice-mode" value={practice.mode} onChange={e => setPractice({ mode: repeatModes[e.currentTarget.selectedIndex] })}>
           {repeatModes.map(mode => <option key={mode} value={mode}>{text[mode]}</option>)}
         </select>
       </label>
+      <VolumeControl t={t} onPreview={transport.previewVolume} />
     </section>
   );
 }

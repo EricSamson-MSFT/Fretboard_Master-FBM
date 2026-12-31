@@ -752,7 +752,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "fbm-core"
-version = "0.5.5"
+version = "0.5.8"
 
 [[package]]
 name = "fdeflate"
@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "fretboard-master"
-version = "0.5.5"
+version = "0.5.8"
 dependencies = [
  "fbm-core",
  "rusqlite",
